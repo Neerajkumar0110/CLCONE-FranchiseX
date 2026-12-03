@@ -1,24 +1,37 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bot, X, Send, Sparkles, Minimize2 } from "lucide-react";
+import {
+  Bot,
+  X,
+  Send,
+  Sparkles,
+  Minimize2,
+  Volume2,
+  Mic,
+  Trophy,
+  PhoneCall,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-const QUICK_PROMPTS = ["Explore franchises", "Career guidance", "Our services"];
+const QUICK_PROMPTS = ["Start Assessment", "AI Voice Demo"];
 
 function getAssistantReply(message) {
   const text = message.toLowerCase();
-  if (/franchise|invest|business|brand/.test(text)) {
-    return "We can help you explore franchise opportunities, compare investment ranges and understand the support offered by different brands. Start with our franchise page, or share your preferred industry and budget.";
+  if (/list.*brand|brand.*list|register.*brand|franchisor/.test(text)) {
+    return "You can introduce your business through our List Your Brand application. It is organised into three steps: Company & Contact, Investment Details, and Support & Setup. Share your brand identity and contact details first, then add your investment model and partner support. Use the List Your Brand page to get started.";
   }
-  if (/career|job|resume|interview|guidance/.test(text)) {
-    return "Career Lab Consulting can help you explore career guidance and professional development options. Tell us your target role or the kind of support you need, and our team can guide you further.";
+  if (/franchise|invest|business opportunity|business|brand/.test(text)) {
+    return "Career Lab Consulting helps businesses connect with prospective franchise partners. You can explore franchise opportunities, review investment ranges and learn about each brand's support model. Tell me your preferred industry or investment range and I can point you to the right next step.";
   }
-  if (/service|consult|training|product/.test(text)) {
-    return "We offer consulting, training and business-focused services. You can browse our Services page, open Products from the top navigation, or send us your requirements through the contact form.";
+  if (/career|job|resume|interview|guidance|training|internship/.test(text)) {
+    return "Career Lab Consulting works across career development, practical learning and technology programmes. Tell me the role or skill you want to build, and I can help you find a relevant service or connect you with the team.";
   }
-  if (/contact|email|phone|reach/.test(text)) {
-    return "You can reach the Career Lab Consulting team through the Contact page. Share your name, email and requirement there, and the team can follow up with you.";
+  if (/service|consult|technology|ai|engineering|software|product/.test(text)) {
+    return "Career Lab Consulting works across AI & Agentic Systems Engineering, Intelligent Application Development, AI & Digital Transformation Consulting, Blockchain & Web3, Security & Compliance, Managed Technology Operations, and Talent & Dedicated Teams. Which area are you interested in?";
   }
-  return "Thanks for your message! I can help you explore franchise opportunities, career guidance, products and services. Could you tell me a little more about what you are looking for?";
+  if (/contact|email|phone|reach|advisor|human|team/.test(text)) {
+    return "You can speak with the Career Lab Consulting team through the Contact page. Share your name, email and requirement, or call +91 870023 6923. The team can help with business enquiries, brand listing and service questions.";
+  }
+  return "Welcome to Career Lab Consulting. I can guide you through listing your brand, exploring franchise opportunities, career development and our AI and technology services. What would you like help with?";
 }
 
 export default function FloatingCareerAdvice() {
@@ -28,7 +41,7 @@ export default function FloatingCareerAdvice() {
   const [messages, setMessages] = useState([
     {
       from: "bot",
-      text: "Hello! Welcome to Career Lab Consulting. I’m here to help you explore franchise opportunities, career guidance and our services. What would you like to know?",
+      text: "Haan hello! Main Manee baat kar rahi hoon, aapki AI Consultant. Aaj main aapki kaise help kar sakti hoon?",
     },
   ]);
   const messageEndRef = useRef(null);
@@ -112,31 +125,39 @@ export default function FloatingCareerAdvice() {
         >
           <div className="career-ai-panel-head">
             <span className="career-ai-avatar">
-              <Bot size={21} />
+              <Bot size={25} />
+              <i />
             </span>
             <div>
-              <strong>Career Lab AI</strong>
-              <small>
-                <i /> Online · Ready to help
-              </small>
+              <strong>Manee AI</strong>
+              <small>AUTONOMOUS ENTERPRISE AGENT</small>
             </div>
+            <button
+              type="button"
+              className="career-ai-voice"
+              aria-label="Play assistant greeting"
+              onClick={() => {
+                if ("speechSynthesis" in window) {
+                  window.speechSynthesis.cancel();
+                  const utterance = new SpeechSynthesisUtterance(
+                    messages[0]?.text || "Hello, how can I help you today?",
+                  );
+                  utterance.lang = "hi-IN";
+                  window.speechSynthesis.speak(utterance);
+                }
+              }}
+            >
+              <Volume2 size={19} />
+            </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Minimize chat"
             >
-              <Minimize2 size={17} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close chat"
-            >
-              <X size={18} />
+              <Minimize2 size={19} />
             </button>
           </div>
           <div className="career-ai-chat-body" aria-live="polite">
-            <div className="career-ai-date">TODAY</div>
             {messages.map((message, index) => (
               <div
                 className={`career-ai-row ${message.from}`}
@@ -150,21 +171,26 @@ export default function FloatingCareerAdvice() {
                 <p>{message.text}</p>
               </div>
             ))}
-            {messages.length === 1 && (
-              <div className="career-ai-quick-prompts">
-                {QUICK_PROMPTS.map((prompt) => (
-                  <button
-                    type="button"
-                    key={prompt}
-                    onClick={() => sendMessage(prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            )}
             <div ref={messageEndRef} />
           </div>
+          {messages.length === 1 && (
+            <div className="career-ai-quick-prompts">
+              <button
+                type="button"
+                className="assessment"
+                onClick={() => sendMessage("Start Assessment")}
+              >
+                <Trophy size={13} /> Start Assessment
+              </button>
+              <button
+                type="button"
+                className="voice-demo"
+                onClick={() => sendMessage("AI Voice Demo")}
+              >
+                <PhoneCall size={13} /> AI Voice Demo
+              </button>
+            </div>
+          )}
           <form
             className="career-ai-compose"
             onSubmit={(event) => {
@@ -172,11 +198,18 @@ export default function FloatingCareerAdvice() {
               sendMessage();
             }}
           >
+            <button
+              type="button"
+              className="career-ai-mic"
+              aria-label="Voice input"
+            >
+              <Mic size={19} />
+            </button>
             <input
               ref={inputRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Type your message..."
+              placeholder="How can I help you today?"
               aria-label="Type your message"
             />
             <button
@@ -187,12 +220,6 @@ export default function FloatingCareerAdvice() {
               <Send size={17} />
             </button>
           </form>
-          <div className="career-ai-footnote">
-            <Sparkles size={11} /> Instant guidance ·{" "}
-            <Link to="/contact" onClick={() => setOpen(false)}>
-              Contact our team
-            </Link>
-          </div>
         </section>
       )}
       <button
@@ -217,7 +244,7 @@ export default function FloatingCareerAdvice() {
           <>
             <span className="career-ai-trigger-copy">
               <strong>Chat with us</strong>
-              <small>Career Lab AI</small>
+              <small>Career Lab Assistant</small>
             </span>
             <span className="career-ai-online" />{" "}
           </>

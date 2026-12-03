@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticateMockUser } from "../../data/mockUsers";
+import companyLogo from "../../assets/logo.png";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   UserRound,
   X,
-  LockKeyhole,
   Building2,
   Store,
   Eye,
@@ -17,6 +17,7 @@ import {
   Bell,
   BarChart3,
   Headphones,
+  KeyRound,
 } from "lucide-react";
 export default function TopBar() {
   const location = useLocation();
@@ -76,6 +77,13 @@ export default function TopBar() {
     setAuthView(view);
     setLoginOpen(true);
   };
+
+  useEffect(() => {
+    const openLoginModal = () => openAuth("login");
+    window.addEventListener("franchisex-open-login", openLoginModal);
+    return () =>
+      window.removeEventListener("franchisex-open-login", openLoginModal);
+  }, []);
 
   useEffect(() => {
     const syncUser = () => {
@@ -159,13 +167,14 @@ export default function TopBar() {
     const user = authenticateMockUser(identity, password, accountType);
     if (!user) {
       setNotice(
-        "Demo sign-in failed. Select Franchisee and use the demo email and password shown below.",
+        "Sign-in failed. Check your account type, email/username and password, then try again.",
       );
       return;
     }
     const { password: _password, ...safeUser } = user;
     sessionStorage.setItem("franchisex_current_user", JSON.stringify(safeUser));
     setCurrentUser(safeUser);
+    window.dispatchEvent(new CustomEvent("franchisex-auth-change"));
     setLoginOpen(false);
     setNotice("");
     navigate("/account");
@@ -352,6 +361,15 @@ export default function TopBar() {
                   <small>Your next step starts here</small>
                 </span>
               </div>
+              <div className="auth-float-card auth-float-card-extra">
+                <span className="auth-float-icon">
+                  <Handshake size={17} />
+                </span>
+                <span>
+                  <strong>Grow together</strong>
+                  <small>Build lasting partnerships</small>
+                </span>
+              </div>
               <div className="auth-showcase-copy">
                 <p>CAREER LAB CONSULTING</p>
                 <h3>
@@ -365,15 +383,16 @@ export default function TopBar() {
               </div>
             </aside>
             <div className="member-form-panel">
-              <div className="member-brand-mark">
-                {authView === "signup" ? (
-                  <UserPlus size={23} />
-                ) : (
-                  <LockKeyhole size={23} />
-                )}
+              <div className="company-brand-row">
+                <img src={companyLogo} alt="Career Lab Consulting logo" />
               </div>
-              <p className="member-eyebrow">CAREER LAB CONSULTING</p>
-              <h2 id="member-title">
+              <h2
+                id="member-title"
+                className={authView === "forgot" ? "member-title-forgot" : ""}
+              >
+                {authView === "forgot" && (
+                  <KeyRound className="forgot-title-icon" aria-hidden="true" />
+                )}
                 {authView === "signup"
                   ? "Create your account"
                   : authView === "forgot"
@@ -607,14 +626,7 @@ export default function TopBar() {
                   account access. Contact admin if you need help.
                 </p>
               )}
-              {authView === "login" && accountType === "franchisee" && (
-                <div className="mt-3 rounded-xl border border-blue-400/20 bg-blue-500/10 p-3 text-left text-xs text-blue-100">
-                  <strong className="block mb-1">Demo user account</strong>
-                  Email: demo@careerlabconsulting.com
-                  <br />
-                  Password: Demo@123
-                </div>
-              )}
+
               <div className="member-footer">
                 © 2026 Career Lab Consulting ·{" "}
                 <a href="/" onClick={() => setLoginOpen(false)}>

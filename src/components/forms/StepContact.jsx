@@ -1,4 +1,5 @@
 import Field from "./Field";
+import CountryPhoneInput from "./CountryPhoneInput";
 import { QUALIFICATIONS, OCCUPATIONS, STATES } from "../../data/formOptions";
 const EXPERIENCE_INDUSTRIES = [
   "Retail",
@@ -39,31 +40,59 @@ export default function StepContact({ data, onChange, onNext }) {
       <h3>Contact &amp; Personal Information</h3>
       <div className="fgrid">
         <Field label="First Name" required>
-          <input required {...bind("firstName")} />
-        </Field>
-        <Field label="Last Name" required>
-          <input required {...bind("lastName")} />
-        </Field>
-        <Field label="Email Address" required>
-          <input required type="email" {...bind("email")} />
-        </Field>
-        <Field label="Mobile / Contact" required>
           <input
             required
-            type="tel"
-            pattern="[0-9+\s-]{10,15}"
-            title="Enter a valid mobile number"
-            {...bind("mobile")}
+            minLength={2}
+            maxLength={50}
+            pattern="[A-Za-z][A-Za-z .'’-]{1,49}"
+            title="Enter a name using letters, spaces, apostrophes, or hyphens (2–50 characters)."
+            autoComplete="given-name"
+            {...bind("firstName")}
+          />
+        </Field>
+        <Field label="Last Name" required>
+          <input
+            required
+            minLength={2}
+            maxLength={50}
+            pattern="[A-Za-z][A-Za-z .'’-]{1,49}"
+            title="Enter a name using letters, spaces, apostrophes, or hyphens (2–50 characters)."
+            autoComplete="family-name"
+            {...bind("lastName")}
+          />
+        </Field>
+        <Field label="Email Address" required>
+          <input
+            required
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={254}
+            pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+            title="Enter a valid email address, such as name@example.com."
+            {...bind("email")}
+          />
+        </Field>
+        <Field label="Mobile / Contact" required>
+          <CountryPhoneInput
+            required
+            value={data.mobile}
+            onChange={(value) => onChange("mobile", value)}
+            placeholder="Mobile number"
           />
         </Field>
         <Field label="WhatsApp / Alternate Number">
-          <input type="tel" {...bind("whatsapp")} />
+          <CountryPhoneInput
+            value={data.whatsapp}
+            onChange={(value) => onChange("whatsapp", value)}
+            placeholder="WhatsApp / alternate number"
+          />
         </Field>
         <Field label="Address">
           <input {...bind("address")} />
         </Field>
         <Field label="City" required>
-          <input required {...bind("city")} />
+          <input required minLength={2} maxLength={80} {...bind("city")} />
         </Field>
         <Field label="State" required>
           <select required {...bind("state")}>

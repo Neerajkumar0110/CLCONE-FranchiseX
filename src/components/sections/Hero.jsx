@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   Bot,
   BrainCircuit,
   Workflow,
@@ -26,7 +27,7 @@ const heroBubbles = Array.from({ length: 18 }, (_, index) => ({
 
 const slides = [
   {
-    eyebrow: "TRUSTED BY 50K+ LEARNERS & PARTNERS",
+    eyebrow: "TRUSTED BY 2K+ LEARNERS & PARTNERS",
     title: (
       <>
         Find Your Perfect <em>Franchise Opportunity</em>
@@ -190,18 +191,21 @@ function SlideVisual({ type, Icon }) {
 
 export default function Hero() {
   const [active, setActive] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
   const goTo = useCallback(
     (index) => setActive((index + slides.length) % slides.length),
     [],
   );
 
   useEffect(() => {
+    // Pause auto-slide while the visitor has entered a search query.
+    if (searchQuery.trim()) return undefined;
     const timer = window.setInterval(
       () => setActive((current) => (current + 1) % slides.length),
       15000,
     );
     return () => window.clearInterval(timer);
-  }, []);
+  }, [searchQuery]);
 
   const slide = slides[active];
   const SlideIcon = slide.icon;
@@ -250,6 +254,8 @@ export default function Hero() {
               <Search size={23} />
               <input
                 name="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 aria-label="Search franchise, products or services"
                 placeholder="Search franchise, products or services..."
               />
@@ -258,19 +264,19 @@ export default function Hero() {
               </button>
             </form>
             <div className="hero-franchise-links">
-              <a href="/services">
+              <a href="https://www.careerlabconsulting.com/hirex">
                 <GraduationCap />
                 Career Guidance
               </a>
-              <a href="/services">
+              <a href="https://www.careerlabconsulting.com/internship">
                 <BookOpen />
                 Training Programs
               </a>
-              <a href="/franchise">
+              <a href="https://www.careerlabconsulting.com/contact">
                 <Building2 />
                 Franchise Opportunity
               </a>
-              <a href="/services">
+              <a href="https://www.careerlabconsulting.com/product">
                 <BriefcaseBusiness />
                 Business Solutions
               </a>
@@ -336,6 +342,23 @@ export default function Hero() {
             ))}
           </div>
         </div>
+        <button
+          className="hero-scroll-down"
+          type="button"
+          aria-label="Scroll down to explore more content"
+          onClick={() => {
+            const servicesSection = document.getElementById("services");
+            if (servicesSection)
+              servicesSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            else
+              window.scrollTo({ top: window.innerHeight, behavior: "smooth" });
+          }}
+        >
+          <ChevronDown size={22} />
+        </button>
       </div>
     </section>
   );

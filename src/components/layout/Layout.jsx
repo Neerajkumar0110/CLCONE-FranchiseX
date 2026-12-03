@@ -7,6 +7,7 @@ import FloatingCareerAdvice from "../../features/ai-chat/components/FloatingCare
 import AmbientBubbles from "../../features/ambient-background/components/AmbientBubbles";
 export default function Layout({ query, onQueryChange }) {
   const { pathname } = useLocation();
+  const isAccountPage = pathname.startsWith("/account");
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
   }, [pathname]);
@@ -14,15 +15,17 @@ export default function Layout({ query, onQueryChange }) {
   return (
     <div className="app">
       <AmbientBubbles />
-      <div className="site-header-stack">
-        <TopBar />
-        <Header query={query} onQueryChange={onQueryChange} />
-      </div>
+      {!isAccountPage && (
+        <div className="site-header-stack">
+          <TopBar />
+          <Header query={query} onQueryChange={onQueryChange} />
+        </div>
+      )}
       <main>
         <Outlet />
       </main>
-      <Footer />
-      <FloatingCareerAdvice />
+      {!isAccountPage && <Footer />}
+      {!isAccountPage && <FloatingCareerAdvice />}
     </div>
   );
 }

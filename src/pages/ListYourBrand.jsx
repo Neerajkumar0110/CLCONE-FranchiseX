@@ -15,6 +15,7 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import { STATES } from "../data/formOptions";
+import CountryPhoneInput from "../components/forms/CountryPhoneInput";
 
 // Industry and service choices aligned with Career Lab Consulting's live Services section.
 const PRIMARY_INDUSTRIES = [
@@ -287,6 +288,8 @@ export default function ListYourBrand() {
                     value={data.brandName}
                     onChange={update}
                     required
+                    minLength={2}
+                    maxLength={100}
                     placeholder="e.g. Your Brand Name"
                   />
                   <Field
@@ -295,6 +298,8 @@ export default function ListYourBrand() {
                     value={data.legalName}
                     onChange={update}
                     required
+                    minLength={2}
+                    maxLength={150}
                     placeholder="Registered company name"
                   />
                   <Field
@@ -404,6 +409,8 @@ export default function ListYourBrand() {
                     value={data.contactName}
                     onChange={update}
                     required
+                    minLength={2}
+                    maxLength={80}
                     placeholder="Who should we contact?"
                   />
                   <Field
@@ -413,26 +420,33 @@ export default function ListYourBrand() {
                     onChange={update}
                     required
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                    title="Enter a valid email address, such as name@example.com."
                     placeholder="contact@yourbrand.com"
                     hint="This will be your login username"
                   />
-                  <Field
-                    label="Mobile"
-                    name="mobile"
-                    value={data.mobile}
-                    onChange={update}
-                    required
-                    type="tel"
-                    placeholder="+91 98765 43210"
-                  />
-                  <Field
-                    label="Office Phone"
-                    name="officePhone"
-                    value={data.officePhone}
-                    onChange={update}
-                    type="tel"
-                    placeholder="STD code + number"
-                  />
+                  <label className="brand-field">
+                    <span>
+                      Mobile <b>*</b>
+                    </span>
+                    <CountryPhoneInput
+                      required
+                      value={data.mobile}
+                      onChange={(value) => update("mobile", value)}
+                      placeholder="Mobile number"
+                    />
+                  </label>
+                  <label className="brand-field">
+                    <span>Office Phone</span>
+                    <CountryPhoneInput
+                      value={data.officePhone}
+                      onChange={(value) => update("officePhone", value)}
+                      placeholder="Office phone"
+                    />
+                  </label>
                   <Field
                     label="Website"
                     name="website"
