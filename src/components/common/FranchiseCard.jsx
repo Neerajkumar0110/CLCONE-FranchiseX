@@ -39,8 +39,6 @@ export default function FranchiseCard({ franchise }) {
       className={`card franchise-card vertical-card vertical-card--${accent}`}
       href={url}
       aria-label={`Explore ${name}`}
-      target="_blank"
-      rel="noreferrer"
     >
       <div className="vertical-card-copy">
         <span className="vertical-card-category">{category}</span>
@@ -64,7 +62,7 @@ export default function FranchiseCard({ franchise }) {
         <span className="vertical-art-icon">
           <Icon size={68} strokeWidth={1.35} />
         </span>
-        <span className="vertical-art-label">{label}</span>
+        <span className="vertical-art-label">{category}</span>
       </div>
       <span className="vertical-card-corner" aria-hidden="true">
         <ArrowUpRight size={17} />

@@ -26,6 +26,12 @@ export default function Footer() {
             <Link to="/">About Us</Link>
             <Link to="/services">Services</Link>
             <Link to="/contact">Contact</Link>
+            <a href="https://www.careerlabconsulting.com/privacy-policy">
+              Privacy Policy
+            </a>
+            <a href="https://www.careerlabconsulting.com/terms-of-service">
+              Terms of Service
+            </a>
           </div>
           <div>
             <h4>Contact</h4>

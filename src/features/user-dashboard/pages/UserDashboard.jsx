@@ -34,6 +34,13 @@ import {
   Users,
   Bookmark,
   ExternalLink,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Camera,
+  Pencil,
+  Save,
+  X,
 } from "lucide-react";
 import {
   DASHBOARD_ACTIVITY,
@@ -43,13 +50,14 @@ import {
   DASHBOARD_REFERRALS,
 } from "../../../data/userDashboardData";
 import ReferralDashboard from "../../referrals/pages/ReferralDashboard";
+import CountryPhoneInput from "../../../components/forms/CountryPhoneInput";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "applications", label: "My Applications", icon: ClipboardList },
-  { id: "notifications", label: "Notifications", icon: Bell },
   { id: "profile", label: "My Profile", icon: UserRound },
+  { id: "applications", label: "My Applications", icon: ClipboardList },
   { id: "referrals", label: "My Referrals", icon: Users },
+  { id: "notifications", label: "Notifications", icon: Bell },
   { id: "charts", label: "Analytics", icon: TrendingUp },
   { id: "support", label: "Support Center", icon: Headphones },
 ];
@@ -283,10 +291,20 @@ function Overview({ user, setSection, notifications }) {
   );
 }
 
-function Applications({ applications, setApplications }) {
+function Applications({ applications, location, navigate }) {
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(null);
+  const selectedId = new URLSearchParams(location.search).get("application");
+  const selected =
+    applications.find((application) => application.id === selectedId) || null;
+  const openDetails = (application) => {
+    navigate(
+      `/account?section=applications&application=${encodeURIComponent(application.id)}`,
+    );
+  };
+  const closeDetails = () => {
+    navigate("/account?section=applications");
+  };
   const filtered = applications.filter(
     (a) =>
       (filter === "All" || a.status === filter) &&
@@ -296,122 +314,136 @@ function Applications({ applications, setApplications }) {
   );
   return (
     <div className="space-y-5">
-      <Panel className="p-5">
-        <PanelHeading
-          eyebrow="Application tracker"
-          title="My Applications"
-          action={
-            <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
-              {applications.length} records
-            </span>
-          }
-        />
-        <p className="mt-2 text-sm text-slate-400">
-          Follow the progress of your enquiries and programme applications.
-        </p>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search applications..."
-              className="w-full rounded-xl border border-blue-100/10 bg-[#07152d] py-3 pl-10 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400"
-            />
-          </div>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="rounded-xl border border-blue-100/10 bg-[#07152d] px-3 py-3 text-sm text-slate-200 outline-none"
-          >
-            <option>All</option>
-            {[
-              "Under Review",
-              "In Progress",
-              "Completed",
-              "Action Required",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </div>
-        <div className="mt-5 space-y-3">
-          {filtered.map((a) => (
-            <div
-              key={a.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-blue-100/10 bg-[#0d2040] p-4 sm:flex-row sm:items-center"
+      {!selected && (
+        <Panel className="p-5">
+          <PanelHeading
+            eyebrow="Application tracker"
+            title="My Applications"
+            action={
+              <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
+                {applications.length} records
+              </span>
+            }
+          />
+          <p className="mt-2 text-sm text-slate-400">
+            Follow the progress of your enquiries and programme applications.
+          </p>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search applications..."
+                className="w-full rounded-xl border border-blue-100/10 bg-[#07152d] py-3 pl-10 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400"
+              />
+            </div>
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="rounded-xl border border-blue-100/10 bg-[#07152d] px-3 py-3 text-sm text-slate-200 outline-none"
             >
-              <div className="flex gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
-                  <FileText size={18} />
-                </span>
-                <div>
-                  <p className="font-semibold text-white">{a.title}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {a.id} · {a.category} · Submitted {a.submitted}
-                  </p>
+              <option>All</option>
+              {[
+                "Under Review",
+                "In Progress",
+                "Completed",
+                "Action Required",
+              ].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <div className="mt-5 space-y-3">
+            {filtered.map((a) => (
+              <div
+                key={a.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-blue-100/10 bg-[#0d2040] p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
+                    <FileText size={18} />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-white">{a.title}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {a.id} · {a.category} · Submitted {a.submitted}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Status value={a.status} />
+                  <button
+                    onClick={() => openDetails(a)}
+                    className="rounded-lg border border-blue-200/15 px-3 py-2 text-xs font-semibold text-blue-200 hover:border-blue-400/40 hover:bg-blue-500/10"
+                  >
+                    Details
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Status value={a.status} />
-                <button
-                  onClick={() => setSelected(a)}
-                  className="rounded-lg border border-blue-200/15 px-3 py-2 text-xs font-semibold text-blue-200 hover:border-blue-400/40 hover:bg-blue-500/10"
-                >
-                  Details
-                </button>
-              </div>
-            </div>
-          ))}
-          {filtered.length === 0 && (
-            <p className="rounded-xl border border-dashed border-blue-100/15 p-8 text-center text-sm text-slate-500">
-              No applications match your search.
-            </p>
-          )}
-        </div>
-      </Panel>
-      {selected && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/80 p-4"
-          onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-blue-200/15 bg-[#0b1932] p-6 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-blue-300">
-                  {selected.id}
-                </p>
-                <h3 className="mt-2 text-xl font-bold text-white">
-                  {selected.title}
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelected(null)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-white/5"
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <div className="mt-5">
-              <Status value={selected.status} />
-              <p className="mt-4 text-sm leading-6 text-slate-300">
-                {selected.detail}
+            ))}
+            {filtered.length === 0 && (
+              <p className="rounded-xl border border-dashed border-blue-100/15 p-8 text-center text-sm text-slate-500">
+                No applications match your search.
               </p>
-              <p className="mt-4 text-xs text-slate-500">
-                Submitted on {selected.submitted}
+            )}
+          </div>
+        </Panel>
+      )}
+      {selected && (
+        <Panel className="p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-300">
+                Application details
+              </p>
+              <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+                {selected.title}
+              </h2>
+              <p className="mt-2 text-xs text-slate-500">
+                {selected.id} · {selected.category}
               </p>
             </div>
             <button
-              onClick={() => setSelected(null)}
-              className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-500"
+              type="button"
+              onClick={closeDetails}
+              className="inline-flex items-center gap-2 rounded-xl border border-blue-200/15 px-3 py-2 text-sm font-semibold text-blue-200 transition hover:bg-blue-500/10"
             >
-              Close details
+              <ArrowRight className="rotate-180" size={16} /> Back to
+              applications
             </button>
           </div>
-        </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-blue-100/10 bg-[#0d2040] p-4">
+              <p className="text-xs text-slate-500">Current status</p>
+              <div className="mt-2">
+                <Status value={selected.status} />
+              </div>
+            </div>
+            <div className="rounded-xl border border-blue-100/10 bg-[#0d2040] p-4">
+              <p className="text-xs text-slate-500">Submitted on</p>
+              <p className="mt-2 text-sm font-semibold text-white">
+                {selected.submitted || "Not available"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-blue-100/10 bg-[#0d2040] p-4 sm:col-span-2">
+              <p className="text-xs text-slate-500">Application category</p>
+              <p className="mt-2 text-sm font-semibold text-white">
+                {selected.category || "Not specified"}
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 rounded-xl border border-blue-100/10 bg-[#0d2040] p-4">
+            <h3 className="text-sm font-semibold text-white">Latest update</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              {selected.detail ||
+                "Your application has been received. The Career Lab team will share an update when its status changes."}
+            </p>
+          </div>
+        </Panel>
       )}
     </div>
   );
@@ -487,112 +519,310 @@ function Notifications({ notifications, setNotifications }) {
   );
 }
 
-function Profile({ user }) {
+function Profile({ user, onSave }) {
   const [profile, setProfile] = useState({
-    fullName: user.fullName || "",
+    fullName: user.fullName || user.name || "",
     email: user.email || "",
     phone: user.phone || "",
     location: user.location || "",
     bio: user.bio || "",
+    company: user.company || "",
+    website: user.website || "",
+    profileImage:
+      user.profileImage || user.avatar || user.photoURL || user.image || "",
   });
+  const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const update = (key, value) => {
     setProfile((p) => ({ ...p, [key]: value }));
     setSaved(false);
   };
-  const field = (label, key, type = "text") => (
+  const completionFields = [
+    profile.fullName,
+    profile.email,
+    profile.phone,
+    profile.location,
+    profile.bio,
+    profile.company,
+    profile.website,
+  ];
+  const completion = Math.round(
+    (completionFields.filter((value) => String(value || "").trim()).length /
+      completionFields.length) *
+      100,
+  );
+  const initials =
+    profile.fullName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "U";
+  const field = (label, key, type = "text", placeholder = "") => (
     <label className="block">
       <span className="mb-2 block text-xs font-semibold text-slate-300">
         {label}
       </span>
-      <input
-        type={type}
-        value={profile[key]}
-        onChange={(e) => update(key, e.target.value)}
-        className="w-full rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none focus:border-blue-400"
-      />
+      {!editing ? (
+        <div className="min-h-[44px] rounded-xl border border-blue-100/10 bg-[#07152d]/70 px-3.5 py-3 text-sm text-slate-300">
+          {profile[key] || (
+            <span className="text-slate-600">Not added yet</span>
+          )}
+        </div>
+      ) : key === "phone" ? (
+        <CountryPhoneInput
+          value={profile[key]}
+          onChange={(value) => update(key, value)}
+        />
+      ) : (
+        <input
+          type={type}
+          value={profile[key]}
+          placeholder={placeholder}
+          onChange={(e) => update(key, e.target.value)}
+          className="w-full rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400"
+        />
+      )}
     </label>
   );
+  const handleImage = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert("Please choose an image smaller than 2 MB.");
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      update("profileImage", String(reader.result));
+      setImageError(false);
+    };
+    reader.readAsDataURL(file);
+  };
+  const submit = (event) => {
+    event.preventDefault();
+    onSave(profile);
+    setEditing(false);
+    setSaved(true);
+  };
   return (
-    <div className="grid gap-5 xl:grid-cols-[.75fr_1.25fr]">
-      <Panel className="p-6">
-        <div className="mx-auto grid h-24 w-24 place-items-center rounded-3xl border border-blue-200/20 bg-gradient-to-br from-blue-500 to-cyan-400 text-3xl font-bold text-white shadow-lg shadow-blue-950/40">
-          {profile.fullName
-            .split(" ")
-            .map((s) => s[0])
-            .slice(0, 2)
-            .join("")
-            .toUpperCase()}
-        </div>
-        <h3 className="mt-4 text-center text-xl font-bold text-white">
-          {profile.fullName}
-        </h3>
-        <p className="mt-1 text-center text-sm text-slate-400">
-          {user.role || "User"} account
-        </p>
-        <div className="mt-6 space-y-3 border-t border-blue-100/10 pt-5 text-sm text-slate-400">
-          <p className="flex items-center gap-2">
-            <Mail size={15} className="text-blue-300" />
-            {profile.email}
-          </p>
-          <p className="flex items-center gap-2">
-            <MapPin size={15} className="text-blue-300" />
-            {profile.location || "Location not added"}
-          </p>
-          <p className="flex items-center gap-2">
-            <CalendarDays size={15} className="text-blue-300" />
-            Member since {user.joinedAt || "2026"}
-          </p>
-        </div>
-        <div className="mt-6 rounded-xl border border-emerald-400/15 bg-emerald-400/[.06] p-3">
-          <p className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-            <ShieldCheck size={15} /> Demo profile
-          </p>
-          <p className="mt-1 text-[11px] leading-5 text-slate-500">
-            Profile edits are preview-only until a backend profile service is
-            connected.
-          </p>
-        </div>
-      </Panel>
-      <Panel className="p-5 sm:p-6">
-        <PanelHeading
-          eyebrow="Personal information"
-          title="Edit your profile"
-        />
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSaved(true);
-          }}
-          className="mt-5 grid gap-4 sm:grid-cols-2"
-        >
-          {field("Full name", "fullName")}
-          {field("Email address", "email", "email")}
-          {field("Phone number", "phone")}
-          {field("Location", "location")}
-          <label className="block sm:col-span-2">
-            <span className="mb-2 block text-xs font-semibold text-slate-300">
-              About you
-            </span>
-            <textarea
-              rows="4"
-              value={profile.bio}
-              onChange={(e) => update("bio", e.target.value)}
-              className="w-full resize-y rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none focus:border-blue-400"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500">
-              Save changes
-            </button>
-            {saved && (
-              <span className="text-xs font-medium text-emerald-300">
-                Preview updated successfully.
-              </span>
-            )}
+    <div className="space-y-5">
+      <div className="relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-r from-[#10356f] via-[#124b91] to-[#087fae] p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border border-white/10" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200">
+              Your account
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
+              My Profile
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-blue-100/80">
+              Manage your personal information and keep your Career Lab profile
+              up to date.
+            </p>
           </div>
-        </form>
-      </Panel>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing((value) => !value);
+              setSaved(false);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+          >
+            {editing ? <X size={16} /> : <Pencil size={16} />}{" "}
+            {editing ? "Cancel editing" : "Edit profile"}
+          </button>
+        </div>
+      </div>
+      <div className="grid gap-5 xl:grid-cols-[.78fr_1.22fr]">
+        <div className="space-y-5">
+          <Panel className="p-6 sm:p-7">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative">
+                <div className="grid h-28 w-28 place-items-center overflow-hidden rounded-full border-4 border-blue-300/25 bg-gradient-to-br from-blue-500 to-cyan-400 text-3xl font-bold text-white shadow-xl shadow-blue-950/40">
+                  {profile.profileImage && !imageError ? (
+                    <img
+                      src={profile.profileImage}
+                      alt="Profile"
+                      onError={() => setImageError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                {editing && (
+                  <label
+                    htmlFor="profile-photo-upload"
+                    title="Upload profile photo"
+                    className="absolute bottom-0 right-0 grid h-9 w-9 cursor-pointer place-items-center rounded-full border-2 border-[#0b1932] bg-blue-500 text-white shadow-lg transition hover:bg-cyan-500"
+                  >
+                    <Camera size={16} />
+                  </label>
+                )}
+                <input
+                  id="profile-photo-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImage}
+                  className="hidden"
+                  disabled={!editing}
+                />
+              </div>
+              <h3 className="mt-4 text-xl font-bold text-white">
+                {profile.fullName || "Your name"}
+              </h3>
+              <p className="mt-1 text-sm text-slate-400">
+                {profile.email || "Add your email address"}
+              </p>
+              <span className="mt-3 rounded-full border border-blue-300/20 bg-blue-500/10 px-3 py-1 text-[11px] font-semibold text-blue-200">
+                {/franchisor/i.test(
+                  `${user.accountType || ""} ${user.role || ""}`,
+                )
+                  ? "Franchisor Account"
+                  : "Franchisee Account"}
+              </span>
+            </div>
+            <div className="mt-6 border-t border-blue-100/10 pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-white">
+                  Profile completion
+                </p>
+                <strong className="text-lg text-cyan-300">{completion}%</strong>
+              </div>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#07152d]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500"
+                  style={{ width: `${completion}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-500">
+                {completion === 100
+                  ? "Great! Your profile is complete."
+                  : "Complete the remaining details to make your profile more informative."}
+              </p>
+            </div>
+            <div className="mt-5 space-y-3 border-t border-blue-100/10 pt-5 text-sm text-slate-400">
+              <p className="flex items-center gap-2 break-all">
+                <Mail size={15} className="shrink-0 text-blue-300" />
+                {profile.email || "Email not added"}
+              </p>
+              <p className="flex items-center gap-2">
+                <MapPin size={15} className="shrink-0 text-blue-300" />
+                {profile.location || "Location not added"}
+              </p>
+              <p className="flex items-center gap-2">
+                <CalendarDays size={15} className="shrink-0 text-blue-300" />
+                Member since {user.joinedAt || "2026"}
+              </p>
+            </div>
+          </Panel>
+          <Panel className="p-5">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-300">
+              Profile tip
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              Add a clear photo, contact details and a short introduction so the
+              Career Lab team can identify and assist you more easily.
+            </p>
+          </Panel>
+        </div>
+        <Panel className="p-5 sm:p-6">
+          <PanelHeading
+            eyebrow="Personal information"
+            title="Profile details"
+          />
+          <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
+            {field("Full name", "fullName", "text", "Enter your full name")}
+            {field("Email address", "email", "email", "name@example.com")}
+            {field("Phone number", "phone", "text", "Phone number")}
+            {field("Location", "location", "text", "City, State, Country")}
+            {field(
+              "Company / Brand name",
+              "company",
+              "text",
+              "Your company or brand",
+            )}
+            {field(
+              "Website / Portfolio",
+              "website",
+              "url",
+              "https://example.com",
+            )}
+            <label className="block sm:col-span-2">
+              <span className="mb-2 block text-xs font-semibold text-slate-300">
+                About you
+              </span>
+              {editing ? (
+                <textarea
+                  rows="5"
+                  value={profile.bio}
+                  placeholder="Write a short introduction..."
+                  onChange={(e) => update("bio", e.target.value)}
+                  className="w-full resize-y rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400"
+                />
+              ) : (
+                <div className="min-h-[112px] rounded-xl border border-blue-100/10 bg-[#07152d]/70 px-3.5 py-3 text-sm leading-6 text-slate-300">
+                  {profile.bio || (
+                    <span className="text-slate-600">Not added yet</span>
+                  )}
+                </div>
+              )}
+            </label>
+            {editing && (
+              <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-500"
+                >
+                  <Save size={16} /> Save changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfile({
+                      fullName: user.fullName || user.name || "",
+                      email: user.email || "",
+                      phone: user.phone || "",
+                      location: user.location || "",
+                      bio: user.bio || "",
+                      company: user.company || "",
+                      website: user.website || "",
+                      profileImage:
+                        user.profileImage ||
+                        user.avatar ||
+                        user.photoURL ||
+                        user.image ||
+                        "",
+                    });
+                    setEditing(false);
+                  }}
+                  className="rounded-xl border border-blue-100/15 px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5"
+                >
+                  Discard
+                </button>
+              </div>
+            )}
+            {saved && (
+              <p className="text-xs font-medium text-emerald-300 sm:col-span-2">
+                Profile updated and saved for this browser session.
+              </p>
+            )}
+            {!editing && (
+              <p className="text-xs text-slate-500 sm:col-span-2">
+                Select “Edit profile” to update your information or upload a
+                profile photo.
+              </p>
+            )}
+          </form>
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -889,7 +1119,7 @@ function Support() {
               className="w-full resize-y rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400"
             />
           </label>
-          <button className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500">
+          <button className="support-submit-button inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500">
             <Send size={15} /> Submit request
           </button>
           {sent && (
@@ -937,7 +1167,7 @@ function Support() {
 export default function UserDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user] = useState(() => {
+  const [user, setUser] = useState(() => {
     try {
       return JSON.parse(
         sessionStorage.getItem("franchisex_current_user") || "null",
@@ -951,9 +1181,23 @@ export default function UserDashboard() {
   const [section, setSection] = useState(
     validSections.includes(requestedSection) ? requestedSection : "overview",
   );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarHoverExpanded, setSidebarHoverExpanded] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const isSidebarCollapsed = sidebarCollapsed && !sidebarHoverExpanded;
   useEffect(() => {
     if (validSections.includes(requestedSection)) setSection(requestedSection);
   }, [requestedSection]);
+
+  // Keep the page from scrolling behind the mobile drawer while it is open.
+  useEffect(() => {
+    if (!mobileSidebarOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileSidebarOpen]);
   const [applications] = useState(DASHBOARD_APPLICATIONS);
   const [notifications, setNotifications] = useState(DASHBOARD_NOTIFICATIONS);
   const unread = useMemo(
@@ -992,14 +1236,29 @@ export default function UserDashboard() {
         notifications={notifications}
       />
     ) : section === "applications" ? (
-      <Applications applications={applications} />
+      <Applications
+        applications={applications}
+        location={location}
+        navigate={navigate}
+      />
     ) : section === "notifications" ? (
       <Notifications
         notifications={notifications}
         setNotifications={setNotifications}
       />
     ) : section === "profile" ? (
-      <Profile user={user} />
+      <Profile
+        user={user}
+        onSave={(updatedProfile) => {
+          const updatedUser = { ...user, ...updatedProfile };
+          setUser(updatedUser);
+          sessionStorage.setItem(
+            "franchisex_current_user",
+            JSON.stringify(updatedUser),
+          );
+          window.dispatchEvent(new Event("franchisex-auth-change"));
+        }}
+      />
     ) : section === "referrals" ? (
       <ReferralDashboard embedded />
     ) : section === "charts" ? (
@@ -1007,97 +1266,185 @@ export default function UserDashboard() {
     ) : (
       <Support />
     );
+  const accountTypeLabel = /franchisor/i.test(
+    `${user.accountType || ""} ${user.role || ""}`,
+  )
+    ? "Franchisor Account"
+    : "Franchisee Account";
+  const displayName = user.fullName || user.name || user.email || "Member";
+  const avatarImage =
+    user.profileImage || user.avatar || user.photoURL || user.image;
+  const signOut = () => {
+    sessionStorage.removeItem("franchisex_current_user");
+    window.dispatchEvent(new Event("franchisex-auth-change"));
+    navigate("/");
+  };
   return (
-    <main className="min-h-[80vh] bg-[radial-gradient(ellipse_at_15%_0%,rgba(29,78,216,.14),transparent_38%),radial-gradient(ellipse_at_100%_30%,rgba(8,145,178,.08),transparent_35%)] px-3 py-7 text-slate-100 sm:px-5 lg:px-7">
-      <div className="mx-auto max-w-[1500px]">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-blue-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.7)]" />{" "}
-              MEMBER PORTAL
-            </div>
-            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
-              Your Dashboard
-            </h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Manage your Career Lab activity and opportunities
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_15%_0%,rgba(29,78,216,.14),transparent_38%),radial-gradient(ellipse_at_100%_30%,rgba(8,145,178,.08),transparent_35%)] text-slate-100">
+      <header className="sticky top-0 z-40 border-b border-blue-100/10 bg-[#071329]/95 px-4 py-3 shadow-lg shadow-black/20 backdrop-blur-xl sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <button
-              onClick={() => setSection("notifications")}
-              className="relative rounded-xl border border-blue-100/10 bg-[#0b1932] p-3 text-slate-300 hover:border-blue-400/30"
+              type="button"
+              onClick={() => {
+                if (window.innerWidth >= 1024) setSidebarCollapsed((v) => !v);
+                else setMobileSidebarOpen((v) => !v);
+              }}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-blue-200/15 bg-[#102344] text-blue-100 transition hover:bg-blue-500/20"
+              aria-label="Toggle dashboard sidebar"
             >
-              <Bell size={18} />
-              {unread > 0 && (
-                <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-blue-500 px-1 text-[9px] font-bold text-white">
-                  {unread}
+              <Menu size={21} />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold tracking-[.2em] text-blue-300">
+                CAREER LAB CONSULTING
+              </p>
+              <h1 className="truncate text-lg font-bold text-white sm:text-xl">
+                Dashboard
+              </h1>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSection("profile");
+                navigate("/account?section=profile");
+              }}
+              title="Open my profile"
+              className="group flex items-center gap-2.5 rounded-xl p-1.5 text-left transition hover:bg-blue-500/10"
+            >
+              {avatarImage ? (
+                <img
+                  src={avatarImage}
+                  alt={displayName}
+                  className="h-10 w-10 rounded-full border border-blue-300/30 object-cover"
+                />
+              ) : (
+                <span className="grid h-10 w-10 place-items-center rounded-full border border-blue-300/30 bg-gradient-to-br from-blue-500 to-cyan-500 text-sm font-bold text-white">
+                  {displayName.trim().charAt(0).toUpperCase()}
                 </span>
               )}
+              <span className="hidden min-w-0 sm:block">
+                <span className="block max-w-[170px] truncate text-sm font-semibold text-white">
+                  {displayName}
+                </span>
+                <span className="block text-[11px] text-blue-300">
+                  {accountTypeLabel}
+                </span>
+              </span>
             </button>
-            <div className="hidden items-center gap-2 rounded-xl border border-blue-100/10 bg-[#0b1932] px-3 py-2 sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 text-xs font-bold text-white">
-                {user.fullName?.[0] || "U"}
-              </span>
-              <span>
-                <b className="block text-xs text-white">{user.fullName}</b>
-                <small className="text-[10px] text-slate-500">
-                  {user.role || "User"}
-                </small>
-              </span>
-              <ChevronDown size={14} className="text-slate-500" />
-            </div>
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 sm:px-4 sm:text-sm"
+            >
+              <LogOut size={16} />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
           </div>
         </div>
-        <div className="space-y-5">
+      </header>
+      <div className="mx-auto flex max-w-[1700px]">
+        <aside
+          onMouseEnter={() => {
+            if (sidebarCollapsed) setSidebarHoverExpanded(true);
+          }}
+          onMouseLeave={() => setSidebarHoverExpanded(false)}
+          className={`${mobileSidebarOpen ? "fixed left-0 top-[65px] bottom-0 z-[70] flex w-[min(85vw,270px)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-[#08162d] shadow-2xl shadow-black/40" : "hidden"} lg:sticky lg:top-[65px] lg:z-auto lg:flex lg:h-[calc(100vh-65px)] lg:shrink-0 ${isSidebarCollapsed ? "lg:w-[78px]" : "lg:w-[270px]"} flex-col border-r border-blue-100/10 bg-[#08162d]/[.98] p-3 transition-[width,transform] duration-200`}
+        >
+          <div className="mb-4 flex items-center justify-between px-2 pt-2">
+            <span
+              className={`${isSidebarCollapsed ? "lg:hidden" : ""} text-[10px] font-bold tracking-[.18em] text-slate-500`}
+            >
+              WORKSPACE MENU
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarCollapsed((v) => !v);
+                setSidebarHoverExpanded(false);
+              }}
+              className="hidden rounded-lg p-2 text-slate-400 hover:bg-blue-500/10 hover:text-white lg:block"
+              aria-label="Collapse or expand sidebar"
+            >
+              {isSidebarCollapsed ? (
+                <PanelLeftOpen size={18} />
+              ) : (
+                <PanelLeftClose size={18} />
+              )}
+            </button>
+          </div>
           <nav
-            aria-label="Account sections"
-            className="flex w-full flex-wrap items-center gap-2 rounded-2xl border border-blue-100/10 bg-[#09162d]/95 p-3 shadow-lg shadow-blue-950/20"
+            aria-label="Dashboard sections"
+            style={{
+              // Override the site's global mobile `nav` rules. Those rules
+              // position every nav absolutely below its header, which pushed
+              // dashboard links out of the visible sidebar.
+              display: "flex",
+              position: "static",
+              top: "auto",
+              right: "auto",
+              left: "auto",
+              flexDirection: "column",
+              flex: "0 0 auto",
+              width: "100%",
+              margin: 0,
+              padding: 0,
+              border: 0,
+              background: "transparent",
+              gap: "0.375rem",
+            }}
+            className="relative z-[71] !flex flex-col gap-1.5 bg-[#08162d]"
           >
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSection(item.id)}
+                title={isSidebarCollapsed ? item.label : undefined}
+                onClick={() => {
+                  setSection(item.id);
+                  setMobileSidebarOpen(false);
+                  navigate(`/account?section=${item.id}`);
+                }}
                 aria-current={section === item.id ? "page" : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${section === item.id ? "border-blue-300/30 bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-950/30" : "border-transparent bg-[#0d2040] text-slate-400 hover:border-blue-300/20 hover:bg-blue-500/10 hover:text-white"}`}
+                className={`relative z-[72] flex min-h-11 items-center gap-3 rounded-xl bg-transparent px-3 py-2.5 text-left text-sm font-semibold text-slate-200 opacity-100 transition ${isSidebarCollapsed ? "lg:justify-center lg:px-2" : ""} ${section === item.id ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-950/30" : "text-slate-400 hover:bg-blue-500/10 hover:text-white"}`}
               >
-                <item.icon size={16} />
-                <span>{item.label}</span>
+                <item.icon size={19} className="shrink-0" />
+                <span className={isSidebarCollapsed ? "lg:hidden" : ""}>
+                  {item.label}
+                </span>
                 {item.id === "notifications" && unread > 0 && (
-                  <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px]">
+                  <span
+                    className={`${isSidebarCollapsed ? "absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#08162d] bg-rose-500 px-1 text-[9px] font-bold text-white" : "ml-auto rounded-full bg-white/15 px-2 py-0.5 text-[10px]"}`}
+                  >
                     {unread}
                   </span>
                 )}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.removeItem("franchisex_current_user");
-                window.dispatchEvent(new Event("franchisex-auth-change"));
-                navigate("/");
-              }}
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-400/15 bg-rose-500/[.06] px-3 py-2.5 text-xs font-semibold text-rose-300 transition hover:border-rose-400/35 hover:bg-rose-500/15 sm:px-4 sm:text-sm"
-            >
-              <LogOut size={16} /> Sign out
-            </button>
           </nav>
-          <div className="min-w-0 w-full">
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span>Dashboard</span>
-              <span>/</span>
-              <span className="font-semibold text-blue-200">
-                {active.label}
-              </span>
-            </div>
-            {content}
-            <p className="mt-5 text-center text-[10px] text-slate-600">
-              Demo dashboard · Data is static and changes are temporary in this
-              browser session.
-            </p>
+        </aside>
+        {mobileSidebarOpen && (
+          <button
+            type="button"
+            aria-label="Close dashboard menu"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-x-0 bottom-0 top-[65px] z-[60] bg-black/55 lg:hidden"
+          />
+        )}
+        <section className="min-w-0 flex-1 px-3 py-6 sm:px-5 lg:px-8 lg:py-8">
+          <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span>Dashboard</span>
+            <span>/</span>
+            <span className="font-semibold text-blue-200">{active.label}</span>
           </div>
-        </div>
+          {content}
+          <p className="mt-7 text-center text-[10px] text-slate-600">
+            Demo dashboard · Data is static and changes are temporary in this
+            browser session.
+          </p>
+        </section>
       </div>
     </main>
   );

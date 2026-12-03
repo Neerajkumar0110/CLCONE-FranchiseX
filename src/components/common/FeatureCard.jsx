@@ -34,6 +34,7 @@ export default function FeatureCard({
   text,
   details,
   category,
+  href,
 }) {
   const [open, setOpen] = useState(false);
   const Icon = ICONS[icon] || Award;
@@ -43,6 +44,25 @@ export default function FeatureCard({
     description: details || text,
     category,
   };
+
+  if (href) {
+    return (
+      <a
+        className="card feature-card feature-card-link"
+        href={href}
+        aria-label={`${title} — explore on Career Lab Consulting`}
+      >
+        <div className="ic">
+          <Icon size={31} strokeWidth={1.8} />
+        </div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+        <span className="view-details">
+          View Details <ArrowRight size={16} />
+        </span>
+      </a>
+    );
+  }
 
   return (
     <>

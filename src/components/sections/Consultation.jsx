@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Mail, Phone, UserRound, ArrowRight } from "lucide-react";
 import { CONSULTATION_OPTIONS } from "../../data/consultationOptions";
+import CountryPhoneInput from "../forms/CountryPhoneInput";
 
 export default function Consultation() {
   const navigate = useNavigate();
@@ -110,20 +111,20 @@ export default function Consultation() {
                     name="email"
                     required
                     type="email"
+                    inputMode="email"
+                    maxLength={254}
+                    pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                    title="Enter a valid email address, such as name@example.com."
                     placeholder="Enter your email"
                     autoComplete="email"
                   />
                 </label>
                 <label>
                   <span>Phone number</span>
-                  <input
+                  <CountryPhoneInput
                     name="phone"
                     required
-                    type="tel"
-                    pattern="[0-9+\s-]{10,15}"
-                    title="Enter a valid phone number"
                     placeholder="Enter your phone number"
-                    autoComplete="tel"
                   />
                 </label>
                 <label>
@@ -163,6 +164,26 @@ export default function Consultation() {
                   </select>
                 </label>
               </div>
+              <p className="contact-terms-acknowledgement">
+                By clicking “Submit”, I acknowledge receipt of the Career Lab
+                Consulting{" "}
+                <a
+                  href="https://www.careerlabconsulting.com/terms-of-service"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Terms of Service
+                </a>{" "}
+                and{" "}
+                <a
+                  href="https://www.careerlabconsulting.com/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
               <button className="btn contact-submit-btn" type="submit">
                 Submit <ArrowRight size={17} />
               </button>

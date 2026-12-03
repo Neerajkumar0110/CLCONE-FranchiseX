@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import CountryPhoneInput from "../../../components/forms/CountryPhoneInput";
 import { Link } from "react-router-dom";
 import {
   ArrowDownToLine,
@@ -249,12 +250,19 @@ export default function ReferralDashboard({ embedded = false }) {
   };
 
   return (
-    <main className={embedded ? "w-full text-slate-100" : "min-h-screen bg-transparent px-4 pb-20 pt-10 text-slate-100 sm:px-6 lg:px-8"}>
+    <main
+      className={
+        embedded
+          ? "w-full text-slate-100"
+          : "min-h-screen bg-transparent px-4 pb-20 pt-10 text-slate-100 sm:px-6 lg:px-8"
+      }
+    >
       <div className={embedded ? "w-full" : "mx-auto max-w-7xl"}>
         <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-[11px] font-bold tracking-[.2em] text-blue-300">
-              <Sparkles size={13} /> {embedded ? "MEMBER REFERRAL CENTER" : "FRANCHISOR WORKSPACE"}
+              <Sparkles size={13} />{" "}
+              {embedded ? "MEMBER REFERRAL CENTER" : "FRANCHISOR WORKSPACE"}
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
               {embedded ? "My Referral Dashboard" : "Referral Dashboard"}
@@ -638,6 +646,11 @@ export default function ReferralDashboard({ embedded = false }) {
                 <input
                   required
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                  title="Enter a valid email address, such as name@example.com."
                   value={form.email}
                   onChange={(e) => updateForm("email", e.target.value)}
                   className={inputClass}
@@ -646,13 +659,12 @@ export default function ReferralDashboard({ embedded = false }) {
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-slate-300">
                 Phone number
-                <input
+                <CountryPhoneInput
                   required
-                  type="tel"
                   value={form.phone}
-                  onChange={(e) => updateForm("phone", e.target.value)}
-                  className={inputClass}
+                  onChange={(value) => updateForm("phone", value)}
                   placeholder="Enter phone number"
+                  className="referral-phone"
                 />
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-slate-300">
