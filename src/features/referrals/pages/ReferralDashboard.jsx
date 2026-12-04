@@ -17,17 +17,13 @@ import {
   Search,
   Share2,
   Sparkles,
+  Trash2,
   TrendingUp,
   Users,
   X,
 } from "lucide-react";
-import {
-  getPortal,
-  makeReferralCode,
-  readReferrals,
-  REFERRAL_PORTALS,
-  writeReferrals,
-} from "../lib/referralConfig";
+import { getPortal, REFERRAL_PORTALS } from "../lib/referralConfig";
+import { useReferrals } from "../../../context/ReferralContext";
 
 const statusStyles = {
   Pending: "border-amber-400/25 bg-amber-400/10 text-amber-200",
@@ -68,7 +64,16 @@ function Metric({ icon: Icon, label, value, detail, tone = "blue" }) {
 }
 
 export default function ReferralDashboard({ embedded = false }) {
-  const [referrals, setReferrals] = useState(readReferrals);
+  const {
+    referrals,
+    loading,
+    error: apiError,
+    clearError,
+    createReferral: createReferralApi,
+    updateReferral,
+    removeReferral: removeReferralApi,
+  } = useReferrals();
+  const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -111,35 +116,24 @@ export default function ReferralDashboard({ embedded = false }) {
     [referrals, search, statusFilter],
   );
 
-  const persist = (next) => {
-    setReferrals(next);
-    writeReferrals(next);
-  };
   const updateForm = (key, value) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const createReferral = (event) => {
+  // POST /referrals
+  const createReferral = async (event) => {
     event.preventDefault();
-    if (!form.consent) return;
-    const portal = getPortal(form.opportunity);
-    const record = {
-      id: crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`,
-      code: makeReferralCode(),
+    if (!form.consent || saving) return;
+    setSaving(true);
+    const record = await createReferralApi({
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
       audience: form.audience,
       opportunity: form.opportunity,
       notes: form.notes.trim(),
-      status: "Pending",
-      clicks: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      destination: portal.url,
-    };
-    persist([record, ...referrals]);
+    });
+    setSaving(false);
+    if (!record) return; // error text is shown by the toast below
     setForm({
       name: "",
       email: "",
@@ -150,19 +144,15 @@ export default function ReferralDashboard({ embedded = false }) {
       consent: false,
     });
     setShowForm(false);
-    setCopied(record.code);
+    setCopied(`created:${record.code}`);
   };
 
-  const updateReferral = (id, patch) =>
-    persist(
-      referrals.map((item) =>
-        item.id === id
-          ? { ...item, ...patch, updatedAt: new Date().toISOString() }
-          : item,
-      ),
-    );
-  const referralUrl = (item) =>
-    `${baseUrl}/referral/${item.code}?to=${encodeURIComponent(item.destination || getPortal(item.opportunity).url)}`;
+  // DELETE /referrals/:id
+  const removeReferral = async (item) => {
+    if (!window.confirm(`Delete the referral for ${item.name}?`)) return;
+    await removeReferralApi(item.id);
+  };
+  const referralUrl = (item) => `${baseUrl}/referral/${item.code}`;
   const copyLink = async (item) => {
     const textToCopy = referralUrl(item);
 
@@ -528,6 +518,15 @@ export default function ReferralDashboard({ embedded = false }) {
                           >
                             <ExternalLink size={14} />
                           </a>
+                          <button
+                            onClick={() => removeReferral(item)}
+                            type="button"
+                            title="Delete referral"
+                            aria-label={`Delete referral for ${item.name}`}
+                            className="grid h-8 w-8 place-items-center rounded-lg border border-blue-100/10 text-slate-400 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -541,16 +540,20 @@ export default function ReferralDashboard({ embedded = false }) {
                 <Users size={24} />
               </span>
               <h3 className="mt-4 font-semibold text-white">
-                {referrals.length
-                  ? "No matching referrals"
-                  : "Your referral list is empty"}
+                {loading
+                  ? "Loading your referrals..."
+                  : referrals.length
+                    ? "No matching referrals"
+                    : "Your referral list is empty"}
               </h3>
               <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
-                {referrals.length
-                  ? "Try changing your search or status filter."
-                  : "Create your first referral to generate a unique shareable link and start tracking it."}
+                {loading
+                  ? "Please wait a moment."
+                  : referrals.length
+                    ? "Try changing your search or status filter."
+                    : "Create your first referral to generate a unique shareable link and start tracking it."}
               </p>
-              {!referrals.length && (
+              {!referrals.length && !loading && (
                 <button
                   onClick={() => setShowForm(true)}
                   className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-500"
@@ -571,7 +574,7 @@ export default function ReferralDashboard({ embedded = false }) {
 
       {showForm && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#020817]/85 p-3 backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-[#020817]/85 px-3 pb-6 pt-0 backdrop-blur-md sm:px-6"
           onMouseDown={(event) =>
             event.target === event.currentTarget && setShowForm(false)
           }
@@ -580,7 +583,7 @@ export default function ReferralDashboard({ embedded = false }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-referral-title"
-            className="my-auto w-full max-w-2xl animate-[referral-pop_.35s_cubic-bezier(.2,.8,.2,1)] overflow-hidden rounded-2xl border border-blue-300/20 bg-[#0b1932] shadow-[0_30px_100px_rgba(0,0,0,.55)]"
+            className="referral-drop w-full max-w-2xl overflow-hidden rounded-b-2xl border border-t-0 border-blue-300/20 bg-[#0b1932] shadow-[0_30px_100px_rgba(0,0,0,.55)]"
           >
             <div className="flex items-start justify-between border-b border-blue-100/10 bg-gradient-to-r from-blue-950 to-[#0b1932] p-5 sm:p-6">
               <div>
@@ -699,16 +702,18 @@ export default function ReferralDashboard({ embedded = false }) {
               <div className="flex items-center rounded-xl border border-blue-100/10 bg-[#07152d] p-3 text-xs text-slate-400">
                 A unique code and share link will be generated automatically.
               </div>
-              <label className="flex items-start gap-2.5 text-xs leading-5 text-slate-400 sm:col-span-2">
+              <label className="flex items-center gap-2.5 whitespace-nowrap text-[11px] leading-5 text-slate-400 sm:col-span-2 sm:text-xs">
                 <input
                   type="checkbox"
                   checked={form.consent}
                   onChange={(e) => updateForm("consent", e.target.checked)}
                   required
-                  className="mt-0.5 accent-blue-500"
+                  className="h-4 w-4 shrink-0 accent-blue-500"
                 />
-                I confirm that this person has agreed to be contacted about the
-                selected Career Lab Consulting opportunity.
+                <span className="min-w-0 overflow-hidden text-ellipsis">
+                  I confirm that this person has agreed to be contacted about
+                  the selected Career Lab Consulting opportunity.
+                </span>
               </label>
               <div className="flex flex-col-reverse gap-2 border-t border-blue-100/10 pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
                 <button
@@ -720,10 +725,11 @@ export default function ReferralDashboard({ embedded = false }) {
                 </button>
                 <button
                   type="submit"
+                  disabled={saving}
                   className="rounded-xl bg-gradient-to-r from-blue-600 to-blue-400 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/40 hover:brightness-110"
                 >
-                  <Plus size={16} className="mr-1 inline" /> Create referral
-                  link
+                  <Plus size={16} className="mr-1 inline" />{" "}
+                  {saving ? "Creating..." : "Create referral link"}
                 </button>
               </div>
             </form>
@@ -733,12 +739,26 @@ export default function ReferralDashboard({ embedded = false }) {
       {copied && copied !== "copy-error" && (
         <div className="fixed bottom-5 right-5 z-[120] flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-[#092c2a] px-4 py-3 text-sm text-emerald-200 shadow-xl">
           <Check size={16} />
-          {copied.startsWith("CL")
+          {copied.startsWith("created:")
             ? "Referral created. Copy or share its link from the table."
             : "Referral link copied."}
           <button
             onClick={() => setCopied("")}
             className="ml-2 text-emerald-100/60 hover:text-white"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+      {apiError && (
+        <div
+          role="alert"
+          className="fixed bottom-5 left-1/2 z-[130] flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-xl bg-rose-950 px-4 py-3 text-sm text-rose-200 shadow-xl"
+        >
+          {apiError}
+          <button
+            onClick={clearError}
+            className="ml-2 text-rose-100/60 hover:text-white"
           >
             <X size={14} />
           </button>
