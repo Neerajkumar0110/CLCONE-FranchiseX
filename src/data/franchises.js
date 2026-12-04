@@ -1,0 +1,51 @@
+// Career Lab Consulting business verticals.
+export const FRANCHISES = [
+  {
+    id: 1,
+    name: "Custom AI Development Service",
+    category: "AI Development",
+    description: "Custom AI solutions and development services from Career Lab Consulting.",
+    url: "https://www.careerlabconsulting.com/",
+    visual: "ai",
+  },
+  {
+    id: 2,
+    name: "SaaS Products",
+    category: "Software Products",
+    description: "Explore Career Lab Consulting's software-as-a-service products.",
+    url: "https://www.careerlabconsulting.com/product",
+    visual: "saas",
+  },
+  {
+    id: 3,
+    name: "Internships",
+    category: "Learning & Careers",
+    description: "Discover internship opportunities and take the next step in your career.",
+    url: "https://www.careerlabconsulting.com/internship",
+    visual: "internship",
+  },
+  {
+    id: 4,
+    name: "Freelance Portal",
+    category: "Freelance Work",
+    description: "Connect with freelance opportunities through the FreelanceX portal.",
+    url: "https://www.careerlabconsulting.com/freelancex",
+    visual: "freelance",
+  },
+  {
+    id: 5,
+    name: "Hiring & Job Portal",
+    category: "Recruitment",
+    description: "Explore hiring and job opportunities through the HireX portal.",
+    url: "https://www.careerlabconsulting.com/hirex",
+    visual: "hiring",
+  },
+  {
+    id: 6,
+    name: "Franchisee & Reseller Portal",
+    category: "Business Partnership",
+    description: "Discover franchisee and reseller opportunities with Career Lab Consulting.",
+    url: "https://www.careerlabconsulting.com/FranchiseX",
+    visual: "partner",
+  },
+];

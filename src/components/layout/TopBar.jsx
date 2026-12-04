@@ -1,0 +1,662 @@
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { errorText } from "../../lib/api";
+import OtpInput from "../auth/OtpInput";
+import companyLogo from "../../assets/logo.png";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  UserRound,
+  X,
+  Building2,
+  Store,
+  ArrowRight,
+  UserPlus,
+  Handshake,
+  ChevronDown,
+  ClipboardList,
+  Bell,
+  BarChart3,
+  Headphones,
+} from "lucide-react";
+const OTP_LENGTH = 6;
+const RESEND_SECONDS = 15;
+
+export default function TopBar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+  // Franchisee is selected by default.
+  const [accountType, setAccountType] = useState("franchisee");
+  const [authView, setAuthView] = useState("login"); // "login" | "signup"
+  const [step, setStep] = useState("details"); // "details" -> "otp"
+  const [otp, setOtp] = useState("");
+  const [timer, setTimer] = useState(0); // resend countdown (seconds)
+  const [pending, setPending] = useState(null); // what we send again on "Resend OTP"
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const {
+    user: currentUser,
+    requestRegisterOtp,
+    requestLoginOtp,
+    verifyRegister,
+    verifyLogin,
+  } = useAuth();
+
+  // 15 s resend countdown
+  useEffect(() => {
+    if (timer <= 0) return undefined;
+    const id = setTimeout(() => setTimer((t) => t - 1), 1000);
+    return () => clearTimeout(id);
+  }, [timer]);
+
+  const resetOtpState = () => {
+    setStep("details");
+    setOtp("");
+    setTimer(0);
+    setPending(null);
+  };
+
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    const closeOnOutside = (event) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target)
+      )
+        setAccountMenuOpen(false);
+    };
+    const closeOnEscape = (event) =>
+      event.key === "Escape" && setAccountMenuOpen(false);
+    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountMenuOpen]);
+
+  useEffect(() => {
+    if (!loginOpen) return undefined;
+    const onKeyDown = (event) => event.key === "Escape" && setLoginOpen(false);
+    document.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [loginOpen]);
+
+  const openAuth = (view) => {
+    setNotice("");
+    resetOtpState();
+    setAuthView(view);
+    setLoginOpen(true);
+  };
+
+  useEffect(() => {
+    const openLoginModal = () => openAuth("login");
+    window.addEventListener("franchisex-open-login", openLoginModal);
+    return () =>
+      window.removeEventListener("franchisex-open-login", openLoginModal);
+  }, []);
+
+  useEffect(() => {
+    if (location.state?.openLogin) {
+      setNotice("");
+      resetOtpState();
+      setAuthView("login");
+      setAccountType("franchisee");
+      setLoginOpen(true);
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+      return;
+    }
+    if (location.state?.openRegister) {
+      setNotice("");
+      resetOtpState();
+      setAuthView("signup");
+      setLoginOpen(true);
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [
+    location.key,
+    location.pathname,
+    location.search,
+    location.state,
+    navigate,
+  ]);
+
+  const changeView = (view) => {
+    setNotice("");
+    resetOtpState();
+    setAuthView(view);
+  };
+
+  const startTimer = (seconds = RESEND_SECONDS) => setTimer(seconds);
+
+  // Ask the backend to email a code (first send and "Resend OTP" use the same call).
+  const sendOtp = async (details) => {
+    const result =
+      details.flow === "signup"
+        ? await requestRegisterOtp(details.payload)
+        : await requestLoginOtp(details.payload);
+    setPending(details);
+    setOtp("");
+    setStep("otp");
+    startTimer(RESEND_SECONDS);
+    return result;
+  };
+
+  // Step 1: form -> Send OTP
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+    const data = new FormData(event.currentTarget);
+    const text = (name) => String(data.get(name) || "").trim();
+
+    const details =
+      authView === "signup"
+        ? {
+            flow: "signup",
+            email: text("email"),
+            payload: {
+              fullName: text("fullName"),
+              email: text("email"),
+              phone: text("phone"),
+              location: text("location"),
+              accountType,
+            },
+          }
+        : {
+            flow: "login",
+            email: text("identity"),
+            payload: { identity: text("identity"), accountType },
+          };
+
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await sendOtp(details);
+    } catch (error) {
+      setNotice(errorText(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Step 2: 6 digits -> Verify OTP -> signed in -> /account
+  const handleVerify = async (event) => {
+    event.preventDefault();
+    if (submitting || !pending) return;
+    if (otp.length !== OTP_LENGTH) {
+      setNotice("Enter the 6-digit code.");
+      return;
+    }
+    setSubmitting(true);
+    setNotice("");
+    try {
+      if (pending.flow === "signup") {
+        await verifyRegister({ email: pending.payload.email, otp });
+      } else {
+        await verifyLogin({ identity: pending.payload.identity, otp });
+      }
+      setLoginOpen(false);
+      resetOtpState();
+      navigate("/account");
+    } catch (error) {
+      setNotice(errorText(error));
+      setOtp("");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (submitting || timer > 0 || !pending) return;
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await sendOtp(pending);
+      setNotice("A new code has been sent.");
+    } catch (error) {
+      // 429 = backend wants us to wait a little longer
+      const wait = Number(error?.errors?.retryAfterSeconds);
+      if (wait > 0) startTimer(wait);
+      setNotice(errorText(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="top">
+        <div className="wrap">
+          <div className="top-contact">
+            <span className="top-tagline">Franchise · Grow Together</span>
+          </div>
+          <div className="r top-auth-actions">
+            {currentUser ? (
+              <div className="top-account-menu-wrap" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  className={`top-account-trigger ${accountMenuOpen ? "is-open" : ""}`}
+                  onClick={() => setAccountMenuOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  aria-label="Open user account menu"
+                >
+                  <span className="top-account-avatar">
+                    {currentUser.fullName?.trim()?.[0]?.toUpperCase() || (
+                      <UserRound size={17} />
+                    )}
+                  </span>
+                  <span className="top-account-name">
+                    {currentUser.fullName?.split(" ")[0] || "My account"}
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className={`top-account-chevron ${accountMenuOpen ? "rotated" : ""}`}
+                  />
+                </button>
+                {accountMenuOpen && (
+                  <div className="top-account-dropdown" role="menu">
+                    <div className="top-account-dropdown-head">
+                      <span className="top-account-avatar large">
+                        {currentUser.fullName?.trim()?.[0]?.toUpperCase() ||
+                          "U"}
+                      </span>
+                      <span className="top-account-user-meta">
+                        <strong>{currentUser.fullName || "Demo User"}</strong>
+                        <small>{currentUser.email}</small>
+                      </span>
+                    </div>
+                    <div className="top-account-menu-links">
+                      {[
+                        {
+                          id: "overview",
+                          label: "Dashboard overview",
+                          icon: UserRound,
+                        },
+                        {
+                          id: "applications",
+                          label: "My applications",
+                          icon: ClipboardList,
+                        },
+                        {
+                          id: "notifications",
+                          label: "Notifications",
+                          icon: Bell,
+                        },
+                        { id: "profile", label: "My profile", icon: UserPlus },
+                        {
+                          id: "referrals",
+                          label: "My referrals",
+                          icon: Handshake,
+                        },
+                        { id: "charts", label: "Analytics", icon: BarChart3 },
+                        {
+                          id: "support",
+                          label: "Support center",
+                          icon: Headphones,
+                        },
+                      ].map((item) => (
+                        <Link
+                          key={item.id}
+                          role="menuitem"
+                          to={`/account?section=${item.id}`}
+                          onClick={() => setAccountMenuOpen(false)}
+                        >
+                          <item.icon size={16} /> <span>{item.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                    <Link
+                      className="top-account-view-all"
+                      to="/account"
+                      onClick={() => setAccountMenuOpen(false)}
+                    >
+                      Open user account <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="top-auth-btn top-login-btn"
+                  onClick={() => openAuth("login")}
+                  aria-haspopup="dialog"
+                  aria-expanded={loginOpen && authView === "login"}
+                >
+                  <UserRound size={15} /> Login
+                </button>
+                <button
+                  type="button"
+                  className="top-auth-btn top-register-btn"
+                  onClick={() => openAuth("signup")}
+                  aria-haspopup="dialog"
+                  aria-expanded={loginOpen && authView === "signup"}
+                >
+                  <UserPlus size={15} /> Register
+                </button>
+              </>
+            )}
+            <Link className="btn sm" to="/list-your-brand">
+              List Your Franchise
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {loginOpen && (
+        <div
+          className="member-overlay"
+          role="presentation"
+          onMouseDown={(event) =>
+            event.target === event.currentTarget && setLoginOpen(false)
+          }
+        >
+          <section
+            className="member-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="member-title"
+          >
+            <button
+              className="member-close"
+              type="button"
+              onClick={() => setLoginOpen(false)}
+              aria-label="Close account form"
+            >
+              <X size={21} />
+            </button>
+            <aside className="auth-showcase" aria-hidden="true">
+              <div className="auth-showcase-glow" />
+              <div className="auth-orbit auth-orbit-one">
+                <span />
+              </div>
+              <div className="auth-orbit auth-orbit-two">
+                <span />
+              </div>
+              <div className="auth-orbit auth-orbit-three">
+                <span />
+              </div>
+              <div className="auth-3d-core">
+                <div className="auth-core-face auth-core-front">
+                  <Building2 size={42} />
+                </div>
+                <div className="auth-core-face auth-core-back">
+                  <Store size={38} />
+                </div>
+              </div>
+              <div className="auth-float-card auth-float-card-top">
+                <span className="auth-float-icon">
+                  <Building2 size={17} />
+                </span>
+                <span>
+                  <strong>Build your brand</strong>
+                  <small>Grow with confidence</small>
+                </span>
+              </div>
+              <div className="auth-float-card auth-float-card-bottom">
+                <span className="auth-float-icon">
+                  <UserPlus size={17} />
+                </span>
+                <span>
+                  <strong>Find opportunities</strong>
+                  <small>Your next step starts here</small>
+                </span>
+              </div>
+              <div className="auth-float-card auth-float-card-extra">
+                <span className="auth-float-icon">
+                  <Handshake size={17} />
+                </span>
+                <span>
+                  <strong>Grow together</strong>
+                  <small>Build lasting partnerships</small>
+                </span>
+              </div>
+              <div className="auth-showcase-copy">
+                <p>CAREER LAB CONSULTING</p>
+                <h3>
+                  Where ambition
+                  <br />
+                  meets opportunity.
+                </h3>
+                <span>
+                  Connect, discover and grow with the right franchise network.
+                </span>
+              </div>
+            </aside>
+            <div className="member-form-panel">
+              <div className="company-brand-row">
+                <img src={companyLogo} alt="Career Lab Consulting logo" />
+              </div>
+              <h2 id="member-title">
+                {step === "otp"
+                  ? "Verify your email"
+                  : authView === "signup"
+                    ? "Create your account"
+                    : "Welcome back"}
+              </h2>
+              <p className="member-subtitle">
+                {step === "otp"
+                  ? "Enter the 6-digit code we sent to your email."
+                  : authView === "signup"
+                    ? "Register to get started with Career Lab Consulting."
+                    : "Sign in with a one-time code sent to your email."}
+              </p>
+
+              {step === "details" && (
+                <div
+                  className="member-tabs"
+                  role="tablist"
+                  aria-label="Account type"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === "franchisor"}
+                    className={accountType === "franchisor" ? "active" : ""}
+                    onClick={() => {
+                      setAccountType("franchisor");
+                      setNotice("");
+                    }}
+                  >
+                    <Building2 size={17} /> Franchisor
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === "franchisee"}
+                    className={accountType === "franchisee" ? "active" : ""}
+                    onClick={() => {
+                      setAccountType("franchisee");
+                      setNotice("");
+                    }}
+                  >
+                    <Store size={17} /> Franchisee
+                  </button>
+                </div>
+              )}
+
+              {step === "details" ? (
+                <form className="member-form" onSubmit={handleSubmit}>
+                  {authView === "signup" ? (
+                    <>
+                      <label htmlFor="member-fullname">Full Name</label>
+                      <input
+                        id="member-fullname"
+                        name="fullName"
+                        type="text"
+                        placeholder="Enter your full name"
+                        autoComplete="name"
+                        required
+                      />
+
+                      <label htmlFor="member-email">Email Address</label>
+                      <input
+                        id="member-email"
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email address"
+                        autoComplete="email"
+                        required
+                      />
+
+                      <label htmlFor="member-phone">Phone</label>
+                      <input
+                        id="member-phone"
+                        name="phone"
+                        type="tel"
+                        placeholder="+91 98765 43210"
+                        autoComplete="tel"
+                        pattern="[+()\d\s\-]{7,30}"
+                        title="Enter a valid phone number"
+                        required
+                      />
+
+                      <label htmlFor="member-location">Location</label>
+                      <input
+                        id="member-location"
+                        name="location"
+                        type="text"
+                        placeholder="City, State"
+                        autoComplete="address-level2"
+                        required
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <label htmlFor="member-identity">Email or Username</label>
+                      <input
+                        id="member-identity"
+                        name="identity"
+                        type="text"
+                        placeholder="Enter your email or username"
+                        autoComplete="username"
+                        required
+                      />
+                    </>
+                  )}
+
+                  <button
+                    className={`member-signin ${accountType}`}
+                    type="submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Sending..." : "Send OTP"}{" "}
+                    <ArrowRight size={17} />
+                  </button>
+                  {notice && (
+                    <p className="member-notice" role="status">
+                      {notice}
+                    </p>
+                  )}
+                </form>
+              ) : (
+                <form className="member-form" onSubmit={handleVerify}>
+                  <p className="otp-help">
+                    Code sent to <strong>{pending?.email}</strong>{" "}
+                    <button
+                      type="button"
+                      className="otp-change-btn"
+                      onClick={() => {
+                        setNotice("");
+                        resetOtpState();
+                      }}
+                    >
+                      Change
+                    </button>
+                  </p>
+
+                  <OtpInput
+                    value={otp}
+                    onChange={setOtp}
+                    length={OTP_LENGTH}
+                    disabled={submitting}
+                  />
+
+                  <button
+                    className={`member-signin ${accountType}`}
+                    type="submit"
+                    disabled={submitting || otp.length !== OTP_LENGTH}
+                  >
+                    {submitting ? "Verifying..." : "Verify OTP"}{" "}
+                    <ArrowRight size={17} />
+                  </button>
+
+                  <div className="otp-resend-row">
+                    {timer > 0 && (
+                      <span aria-live="polite">
+                        Resend code in 0:{String(timer).padStart(2, "0")}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="otp-resend-btn"
+                      onClick={handleResend}
+                      disabled={timer > 0 || submitting}
+                    >
+                      Resend OTP
+                    </button>
+                  </div>
+                  {notice && (
+                    <p className="member-notice" role="status">
+                      {notice}
+                    </p>
+                  )}
+                </form>
+              )}
+
+              {step === "details" && (
+                <p className="member-register">
+                  {authView === "login" ? (
+                    <>
+                      New here?{" "}
+                      <button
+                        type="button"
+                        onClick={() => changeView("signup")}
+                      >
+                        Create your account
+                      </button>
+                    </>
+                  ) : authView === "signup" ? (
+                    <>
+                      Already have an account?{" "}
+                      <button type="button" onClick={() => changeView("login")}>
+                        Sign in
+                      </button>
+                    </>
+                  ) : null}
+                </p>
+              )}
+              {step === "details" && (
+                <p className="member-help">
+                  {accountType === "franchisor" ? "Franchisor" : "Franchisee"}{" "}
+                  account access. Contact admin if you need help.
+                </p>
+              )}
+
+              <div className="member-footer">
+                © 2026 Career Lab Consulting ·{" "}
+                <a href="/" onClick={() => setLoginOpen(false)}>
+                  Visit site
+                </a>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
