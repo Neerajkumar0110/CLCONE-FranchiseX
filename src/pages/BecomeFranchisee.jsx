@@ -4,6 +4,23 @@ import { CheckCircle2 } from "lucide-react";
 import Stepper from "../components/forms/Stepper";
 import StepContact from "../components/forms/StepContact";
 import StepPreferences from "../components/forms/StepPreferences";
+import {
+  errorText,
+  useSubmitInvestorFormMutation,
+} from "../store/api/franchisexApi";
+
+const STEP_ONE_FIELDS = [
+  "firstName",
+  "lastName",
+  "email",
+  "mobile",
+  "whatsapp",
+  "address",
+  "city",
+  "state",
+  "country",
+  "pin",
+];
 const INITIAL = {
   firstName: "",
   lastName: "",
@@ -42,6 +59,9 @@ export default function BecomeFranchisee() {
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [done, setDone] = useState(false);
+  const [submitInvestorForm] = useSubmitInvestorFormMutation();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const onChange = (key, value) => setData((d) => ({ ...d, [key]: value }));
   const go = (n) => {
@@ -50,11 +70,27 @@ export default function BecomeFranchisee() {
   };
 
   const submit = async () => {
-    // TODO: POST to your backend, e.g.
-    // await fetch('/api/investors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    console.log("Investor profile", data);
-    setDone(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await submitInvestorForm(data).unwrap(); // POST /forms/investor
+      setDone(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(errorText(err));
+      // If the server rejected a field from the first step, take the user back to it.
+      if (
+        err.errors &&
+        Object.keys(err.errors).some((k) => STEP_ONE_FIELDS.includes(k))
+      ) {
+        go(1);
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -90,6 +126,11 @@ export default function BecomeFranchisee() {
         ) : (
           <>
             <Stepper current={step} />
+            {error && (
+              <p className="form-api-error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="fcard">
               {step === 1 ? (
                 <StepContact
@@ -103,6 +144,7 @@ export default function BecomeFranchisee() {
                   onChange={onChange}
                   onBack={() => go(1)}
                   onSubmit={submit}
+                  submitting={submitting}
                 />
               )}
             </div>
