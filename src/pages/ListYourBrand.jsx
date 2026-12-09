@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { STATES } from "../data/formOptions";
 import CountryPhoneInput from "../components/forms/CountryPhoneInput";
+import { submitBrandForm } from "../services/formService";
+import { errorText } from "../lib/api";
 
 // Industry and service choices aligned with Career Lab Consulting's live Services section.
 const PRIMARY_INDUSTRIES = [
@@ -176,6 +178,8 @@ export default function ListYourBrand() {
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const update = (key, value) =>
     setData((previous) => ({ ...previous, [key]: value }));
   const updatePrimaryIndustry = (key, value) => {
@@ -205,13 +209,28 @@ export default function ListYourBrand() {
     setStep((value) => Math.max(1, value - 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    if (!event.currentTarget.reportValidity()) return;
-    // Frontend-only until a brand registration API/backend is connected.
-    console.info("Brand registration form data:", data);
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!event.currentTarget.reportValidity() || submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await submitBrandForm(data); // POST /forms/brand
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(errorText(err));
+      // Required fields (brandName, email, mobile) are on step 1.
+      if (
+        err.errors &&
+        ["brandName", "email", "mobile"].some((k) => err.errors[k])
+      ) {
+        setStep(1);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -221,12 +240,11 @@ export default function ListYourBrand() {
           <span className="brand-success-icon">
             <CheckCircle2 size={36} />
           </span>
-          <p className="brand-kicker">REGISTRATION DETAILS CAPTURED</p>
+          <p className="brand-kicker">REGISTRATION RECEIVED</p>
           <h1>Thank you, {data.brandName}.</h1>
           <p>
-            Your brand registration details have been collected in this website
-            preview. Connect the form to a backend/API to securely save the
-            application and notify the Career Lab Consulting team.
+            Your brand registration has been submitted. The Career Lab
+            Consulting team will review it and get in touch with you shortly.
           </p>
           <Link className="btn" to="/">
             Back to Home
@@ -265,6 +283,11 @@ export default function ListYourBrand() {
       <div className="brand-form-wrap wrap">
         <StepHeader current={step} />
         <form className="brand-form-card" onSubmit={step === 3 ? submit : next}>
+          {error && (
+            <p className="form-api-error" role="alert">
+              {error}
+            </p>
+          )}
           {step === 1 && (
             <>
               <div className="brand-section-heading">
@@ -685,7 +708,7 @@ export default function ListYourBrand() {
             ) : (
               <span className="brand-required-note">* Required fields</span>
             )}
-            <button type="submit" className="btn">
+            <button type="submit" className="btn" disabled={submitting}>
               {step < 3 ? (
                 <>
                   Next: {step === 1 ? "Investment Details" : "Support & Setup"}{" "}
@@ -693,7 +716,8 @@ export default function ListYourBrand() {
                 </>
               ) : (
                 <>
-                  Submit Brand Details <CheckCircle2 size={17} />
+                  {submitting ? "Submitting..." : "Submit Brand Details"}{" "}
+                  <CheckCircle2 size={17} />
                 </>
               )}
             </button>

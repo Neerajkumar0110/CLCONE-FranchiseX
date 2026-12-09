@@ -11759,3 +11759,207 @@ form:has(.form-validation-alert) textarea:invalid {
   margin: 0 !important;
   flex: 0 0 auto !important;
 }
+
+/* Server (API) error banner shown above forms (matches .form-validation-alert) */
+.form-api-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.contact-enquiry-form .form-api-error {
+  margin: 12px 0 0;
+}
+button[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ---- OTP step (login / register) ---- */
+.otp-boxes {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+.otp-box {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1 / 1.15;
+  max-width: 52px;
+  padding: 0;
+  text-align: center;
+  border: 1px solid #30496f;
+  border-radius: 10px;
+  outline: none;
+  background: #07142a;
+  color: #f5f8ff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.otp-box:focus {
+  border-color: #4b9bff;
+  box-shadow: 0 0 0 3px rgba(75, 155, 255, 0.18);
+}
+.otp-box:disabled {
+  opacity: 0.6;
+}
+.otp-help {
+  margin: 0;
+  color: #9fb2d2;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.otp-help strong {
+  color: #e5edfc;
+  word-break: break-all;
+}
+.otp-dev {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(252, 211, 141, 0.1);
+  color: #fcd38d;
+  font-size: 12px;
+}
+.otp-resend-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: #9fb2d2;
+  font-size: 13px;
+}
+.otp-resend-btn,
+.otp-change-btn {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: #8fc0ff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.otp-resend-btn:hover:not(:disabled),
+.otp-change-btn:hover {
+  text-decoration: underline;
+}
+.otp-resend-btn:disabled {
+  color: #6f819f;
+  cursor: not-allowed;
+}
+.member-form > select {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #30496f;
+  border-radius: 10px;
+  background: #07142a;
+  color: #f5f8ff;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* ---- Referral form: drops in from the top ---- */
+@keyframes referral-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.referral-drop {
+  animation: referral-drop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ---- OTP box animation + hover ---- */
+@keyframes otp-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes otp-box-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes otp-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(75, 155, 255, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(75, 155, 255, 0.32);
+  }
+}
+.otp-box {
+  animation: otp-box-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s,
+    background 0.2s;
+}
+.otp-box:nth-child(1) {
+  animation-delay: 0.04s;
+}
+.otp-box:nth-child(2) {
+  animation-delay: 0.09s;
+}
+.otp-box:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.otp-box:nth-child(4) {
+  animation-delay: 0.19s;
+}
+.otp-box:nth-child(5) {
+  animation-delay: 0.24s;
+}
+.otp-box:nth-child(6) {
+  animation-delay: 0.29s;
+}
+.otp-box:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: #6fb1ff;
+  background: #0b1d3a;
+  box-shadow: 0 8px 18px rgba(75, 155, 255, 0.25);
+}
+.otp-box:focus {
+  transform: translateY(-3px) scale(1.06);
+  animation: otp-glow 1.6s ease-in-out infinite;
+}
+.otp-box:not(:placeholder-shown):not(:focus) {
+  border-color: #4b9bff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .otp-box,
+  .otp-box:focus,
+  .referral-drop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
