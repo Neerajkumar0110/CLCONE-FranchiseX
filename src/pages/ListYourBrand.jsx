@@ -16,8 +16,10 @@ import {
 } from "lucide-react";
 import { STATES } from "../data/formOptions";
 import CountryPhoneInput from "../components/forms/CountryPhoneInput";
-import { submitBrandForm } from "../services/formService";
-import { errorText } from "../lib/api";
+import {
+  errorText,
+  useSubmitBrandFormMutation,
+} from "../store/api/franchisexApi";
 
 // Industry and service choices aligned with Career Lab Consulting's live Services section.
 const PRIMARY_INDUSTRIES = [
@@ -178,6 +180,7 @@ export default function ListYourBrand() {
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [submitted, setSubmitted] = useState(false);
+  const [submitBrandForm] = useSubmitBrandFormMutation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const update = (key, value) =>
@@ -215,7 +218,7 @@ export default function ListYourBrand() {
     setSubmitting(true);
     setError("");
     try {
-      await submitBrandForm(data); // POST /forms/brand
+      await submitBrandForm(data).unwrap(); // POST /forms/brand
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {

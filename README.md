@@ -15,9 +15,11 @@
 ```
 FrenchiseX/
 ├── src/                      React frontend (Vite)
-│   ├── context/              Context API: AuthContext, ReferralContext, SubmissionsContext
-│   ├── services/             API calls (authService, formService, referralService)
-│   └── lib/api.js            fetch wrapper (base URL from .env, Bearer token, errors)
+│   └── store/                Redux Toolkit
+│       ├── api/franchisexApi.js   ALL API endpoints in one place (RTK Query: cache, Bearer token, errors)
+│       ├── slices/authSlice.js    signed-in user + token (kept in sessionStorage)
+│       ├── hooks.js               useAuth, useReferrals, useSubmissions
+│       └── index.js               store setup
 ├── backend/                  Express + MongoDB API  (port 8888)
 │   ├── src/                  routes, models, middleware, config
 │   ├── postman/              FranchiseX-API_postman_collection.json
@@ -54,16 +56,16 @@ Check the backend: open `http://localhost:8888/api/franchisex-public/ping`.
 ## Where each endpoint is used
 | Postman request | Code |
 |---|---|
-| Auth › Register / Login (send OTP + verify OTP) | `components/layout/TopBar.jsx` + `components/auth/OtpInput.jsx` → `context/AuthContext.jsx` → `services/authService.js` |
+| Auth › Register / Login (send OTP + verify OTP) | `components/layout/TopBar.jsx` + `components/auth/OtpInput.jsx` → `store/hooks.js` (useAuth) |
 | My account › Get / Update profile | `features/user-dashboard/pages/UserDashboard.jsx` (Profile) |
 | My account › My submissions | UserDashboard › My Applications |
 | Forms › investor | `pages/BecomeFranchisee.jsx` |
 | Forms › brand | `pages/ListYourBrand.jsx` |
 | Forms › consultation | `components/sections/Consultation.jsx` |
-| Referrals › create / list / update / delete | `features/referrals/pages/ReferralDashboard.jsx` → `services/referralService.js` |
+| Referrals › create / list / update / delete | `features/referrals/pages/ReferralDashboard.jsx` → `store/hooks.js` (useReferrals) |
 | Referrals › link click | `features/referrals/pages/ReferralRedirect.jsx` |
 
-State lives in Context API providers (`src/context`), which call `src/services/*` → `src/lib/api.js`.
+State lives in the Redux store (`src/store`). Every request is defined once in `src/store/api/franchisexApi.js`; components use its hooks or the ones in `src/store/hooks.js`. Responses are cached and shared, and lists refresh by themselves after a change.
 The login token is kept in `sessionStorage` (`franchisex_token`).
 
 ## Email OTP (register + login)

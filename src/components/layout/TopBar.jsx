@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
-import { errorText } from "../../lib/api";
+import { useAuth } from "../../store/hooks";
+import { errorText } from "../../store/api/franchisexApi";
 import OtpInput from "../auth/OtpInput";
 import companyLogo from "../../assets/logo.png";
 import { Link, useLocation, useNavigate } from "react-router-dom";

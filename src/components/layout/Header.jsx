@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import logo from "../../assets/logo.png";
 import { NAV_LINKS, SITE } from "../../config/site";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../store/hooks";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
   const { user: currentUser, logout } = useAuth();

@@ -50,9 +50,8 @@ import {
 } from "../../../data/userDashboardData";
 import ReferralDashboard from "../../referrals/pages/ReferralDashboard";
 import CountryPhoneInput from "../../../components/forms/CountryPhoneInput";
-import { errorText } from "../../../lib/api";
-import { useAuth } from "../../../context/AuthContext";
-import { useSubmissions } from "../../../context/SubmissionsContext";
+import { errorText } from "../../../store/api/franchisexApi";
+import { useAuth, useSubmissions } from "../../../store/hooks";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },

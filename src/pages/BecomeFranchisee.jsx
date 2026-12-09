@@ -4,8 +4,10 @@ import { CheckCircle2 } from "lucide-react";
 import Stepper from "../components/forms/Stepper";
 import StepContact from "../components/forms/StepContact";
 import StepPreferences from "../components/forms/StepPreferences";
-import { submitInvestorForm } from "../services/formService";
-import { errorText } from "../lib/api";
+import {
+  errorText,
+  useSubmitInvestorFormMutation,
+} from "../store/api/franchisexApi";
 
 const STEP_ONE_FIELDS = [
   "firstName",
@@ -57,6 +59,7 @@ export default function BecomeFranchisee() {
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [done, setDone] = useState(false);
+  const [submitInvestorForm] = useSubmitInvestorFormMutation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -71,7 +74,7 @@ export default function BecomeFranchisee() {
     setSubmitting(true);
     setError("");
     try {
-      await submitInvestorForm(data); // POST /forms/investor
+      await submitInvestorForm(data).unwrap(); // POST /forms/investor
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {

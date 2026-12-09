@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { getPortal } from "../lib/referralConfig";
-import { trackReferralClick } from "../../../services/referralService";
+import { useTrackReferralClickMutation } from "../../../store/api/franchisexApi";
 
 const APPROVED_HOSTS = [
   "careerlabconsulting.com",
@@ -11,6 +11,7 @@ const APPROVED_HOSTS = [
 
 export default function ReferralRedirect() {
   const { code } = useParams();
+  const [trackReferralClick] = useTrackReferralClickMutation();
   const started = useRef("");
   const active = useRef(false);
   const timerRef = useRef(0);
@@ -21,6 +22,7 @@ export default function ReferralRedirect() {
     // POST /r/:code  -> counts a click and returns { destination, name, opportunity }
     const run = () =>
       trackReferralClick(code)
+        .unwrap()
         .then((result) => {
           if (!active.current) return;
           let target;
@@ -69,7 +71,7 @@ export default function ReferralRedirect() {
       active.current = false;
       window.clearTimeout(timerRef.current);
     };
-  }, [code]);
+  }, [code, trackReferralClick]);
 
   return (
     <main className="grid min-h-[65vh] place-items-center px-5 py-16 text-center text-slate-100">

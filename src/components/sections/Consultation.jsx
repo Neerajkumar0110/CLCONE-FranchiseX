@@ -3,13 +3,16 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Mail, Phone, UserRound, ArrowRight } from "lucide-react";
 import { CONSULTATION_OPTIONS } from "../../data/consultationOptions";
 import CountryPhoneInput from "../forms/CountryPhoneInput";
-import { submitConsultationForm } from "../../services/formService";
-import { errorText } from "../../lib/api";
-import { useAuth } from "../../context/AuthContext";
+import {
+  errorText,
+  useSubmitConsultationFormMutation,
+} from "../../store/api/franchisexApi";
+import { useAuth } from "../../store/hooks";
 
 export default function Consultation() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const [submitConsultationForm] = useSubmitConsultationFormMutation();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +43,7 @@ export default function Consultation() {
       setSubmitting(true);
       setError("");
       try {
-        await submitConsultationForm(payload); // POST /forms/consultation
+        await submitConsultationForm(payload).unwrap(); // POST /forms/consultation
         setSubmitted(true);
       } catch (err) {
         setError(errorText(err));

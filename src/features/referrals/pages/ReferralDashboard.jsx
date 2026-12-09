@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { getPortal, REFERRAL_PORTALS } from "../lib/referralConfig";
-import { useReferrals } from "../../../context/ReferralContext";
+import { useReferrals } from "../../../store/hooks";
 
 const statusStyles = {
   Pending: "border-amber-400/25 bg-amber-400/10 text-amber-200",
