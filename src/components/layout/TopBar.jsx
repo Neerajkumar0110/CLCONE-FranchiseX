@@ -274,7 +274,7 @@ export default function TopBar() {
                           "U"}
                       </span>
                       <span className="top-account-user-meta">
-                        <strong>{currentUser.fullName || "Demo User"}</strong>
+                        <strong>{currentUser.fullName || currentUser.email}</strong>
                         <small>{currentUser.email}</small>
                       </span>
                     </div>

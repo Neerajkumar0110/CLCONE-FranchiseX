@@ -566,9 +566,8 @@ export default function ReferralDashboard({ embedded = false }) {
           )}
         </section>
         <p className="mt-5 text-center text-[11px] leading-5 text-slate-500">
-          Prototype storage: referral records and click counts are saved in this
-          browser only. Connect a secure backend and franchisor authentication
-          before using this for real customers or cross-device tracking.
+          Referrals and link clicks are saved to your account, so they show on
+          every device you sign in on.
         </p>
       </div>
 

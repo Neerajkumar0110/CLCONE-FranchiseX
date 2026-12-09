@@ -42,16 +42,75 @@ import {
   Save,
   X,
 } from "lucide-react";
-import {
-  DASHBOARD_ACTIVITY,
-  DASHBOARD_CHART,
-  DASHBOARD_NOTIFICATIONS,
-  DASHBOARD_REFERRALS,
-} from "../../../data/userDashboardData";
 import ReferralDashboard from "../../referrals/pages/ReferralDashboard";
 import CountryPhoneInput from "../../../components/forms/CountryPhoneInput";
-import { errorText } from "../../../store/api/franchisexApi";
-import { useAuth, useSubmissions } from "../../../store/hooks";
+import {
+  errorText,
+  useSubmitConsultationFormMutation,
+} from "../../../store/api/franchisexApi";
+import { useAuth, useReferrals, useSubmissions } from "../../../store/hooks";
+
+// ---------------------------------------------------------------- live data
+// Everything on the dashboard comes from the API (me/submissions + referrals).
+const DONE_STATUSES = ["Closed", "Completed", "Rejected", "Listed", "Approved", "Not Interested"];
+const shortDate = (value) =>
+  value
+    ? new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+    : "";
+
+/** Last 6 months: applications sent and people referred per month. */
+function monthlyChart(applications, referrals) {
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, month: d.toLocaleString("en-IN", { month: "short" }), applications: 0, referrals: 0 });
+  }
+  const bump = (value, field) => {
+    if (!value) return;
+    const d = new Date(value);
+    const row = months.find((m) => m.key === `${d.getFullYear()}-${d.getMonth()}`);
+    if (row) row[field] += 1;
+  };
+  applications.forEach((a) => bump(a.createdAt, "applications"));
+  referrals.forEach((r) => bump(r.createdAt, "referrals"));
+  return months;
+}
+
+/** Newest first: applications sent, referrals made, account created. */
+function recentActivity(user, applications, referrals) {
+  const items = [
+    ...applications.map((a) => ({ id: `a-${a.id}`, kind: "application", title: `Submitted: ${a.title}`, at: a.createdAt })),
+    ...referrals.map((r) => ({ id: `r-${r.id}`, kind: "referral", title: `Referred ${r.name}`, at: r.createdAt })),
+  ];
+  if (user?.joinedAt) items.push({ id: "joined", kind: "account", title: "Created your account", at: user.joinedAt });
+  return items.filter((i) => i.at).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+}
+
+/** One notification per application (its current status) + a welcome note. */
+function buildNotifications(user, applications) {
+  const list = applications.map((a) => ({
+    id: `app-${a.id}-${a.status}`,
+    type: "application",
+    title: `${a.title}: ${a.status}`,
+    message: a.status === "New" ? "Received — our team will review it and get in touch." : `Status updated to ${a.status}.`,
+    date: shortDate(a.createdAt),
+    at: a.createdAt,
+  }));
+  if (user?.joinedAt) {
+    list.push({ id: "welcome", type: "welcome", title: "Welcome to Career Lab", message: "Track your enquiries, applications and referrals here.", date: shortDate(user.joinedAt), at: user.joinedAt });
+  }
+  return list.sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")));
+}
+
+const READ_KEY = "franchisex_read_notifications";
+function readIds() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -152,8 +211,11 @@ function MetricCard({
   );
 }
 
-function Overview({ user, setSection, notifications, applications = [] }) {
+function Overview({ user, setSection, notifications, applications = [], referrals = [] }) {
   const firstName = user.fullName?.split(" ")[0] || "there";
+  const chart = monthlyChart(applications, referrals);
+  const peak = Math.max(1, ...chart.map((d) => Math.max(d.applications, d.referrals)));
+  const activity = recentActivity(user, applications, referrals).slice(0, 4);
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-3xl border border-blue-300/15 bg-gradient-to-r from-[#123d82] via-[#1455a7] to-[#087fbd] p-6 shadow-xl shadow-blue-950/25 sm:p-8">
@@ -200,16 +262,7 @@ function Overview({ user, setSection, notifications, applications = [] }) {
           icon={Clock3}
           label="In progress"
           value={
-            applications.filter(
-              (a) =>
-                ![
-                  "Closed",
-                  "Completed",
-                  "Rejected",
-                  "Listed",
-                  "Approved",
-                ].includes(a.status),
-            ).length
+            applications.filter((a) => !DONE_STATUSES.includes(a.status)).length
           }
           detail="Currently being processed"
           tint="violet"
@@ -224,7 +277,7 @@ function Overview({ user, setSection, notifications, applications = [] }) {
         <MetricCard
           icon={Users}
           label="Total referrals"
-          value="3"
+          value={referrals.length}
           detail="People you have referred"
           tint="green"
         />
@@ -244,20 +297,18 @@ function Overview({ user, setSection, notifications, applications = [] }) {
             }
           />
           <div className="mt-5 grid grid-cols-6 items-end gap-3 border-b border-blue-100/10 pb-3">
-            {DASHBOARD_CHART.map((d) => (
-              <div key={d.month} className="flex flex-col items-center gap-2">
+            {chart.map((d) => (
+              <div key={d.key} className="flex flex-col items-center gap-2">
                 <div className="flex h-32 w-full items-end justify-center gap-1.5">
                   <div
-                    title={`${d.views} opportunity views`}
+                    title={`${d.referrals} referrals`}
                     className="w-3 rounded-t-md bg-gradient-to-t from-cyan-600 to-cyan-300/80 transition-all hover:brightness-125"
-                    style={{ height: `${Math.max(12, (d.views / 23) * 100)}%` }}
+                    style={{ height: `${Math.max(4, (d.referrals / peak) * 100)}%` }}
                   />
                   <div
                     title={`${d.applications} applications`}
                     className="w-3 rounded-t-md bg-gradient-to-t from-blue-700 to-blue-400 transition-all hover:brightness-125"
-                    style={{
-                      height: `${Math.max(10, (d.applications / 4) * 75)}%`,
-                    }}
+                    style={{ height: `${Math.max(4, (d.applications / peak) * 100)}%` }}
                   />
                 </div>
                 <span className="text-[10px] text-slate-500">{d.month}</span>
@@ -269,8 +320,7 @@ function Overview({ user, setSection, notifications, applications = [] }) {
               <i className="h-2.5 w-2.5 rounded-sm bg-blue-400" /> Applications
             </span>
             <span className="inline-flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-sm bg-cyan-300" /> Opportunity
-              views
+              <i className="h-2.5 w-2.5 rounded-sm bg-cyan-300" /> Referrals
             </span>
           </div>
         </Panel>
@@ -281,24 +331,27 @@ function Overview({ user, setSection, notifications, applications = [] }) {
             action={<Activity size={17} className="text-blue-300" />}
           />
           <div className="mt-5 space-y-4">
-            {DASHBOARD_ACTIVITY.slice(0, 4).map((item, i) => (
+            {activity.length === 0 && (
+              <p className="text-sm text-slate-500">
+                No activity yet. Send an enquiry or refer someone to get started.
+              </p>
+            )}
+            {activity.map((item) => (
               <div key={item.id} className="flex gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300">
-                  {i === 0 ? (
-                    <Search size={16} />
-                  ) : i === 1 ? (
+                  {item.kind === "application" ? (
                     <FileText size={16} />
-                  ) : i === 2 ? (
-                    <UserRound size={16} />
-                  ) : (
+                  ) : item.kind === "referral" ? (
                     <Send size={16} />
+                  ) : (
+                    <UserRound size={16} />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-slate-200">
                     {item.title}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">{item.date}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{shortDate(item.at)}</p>
                 </div>
               </div>
             ))}
@@ -866,142 +919,33 @@ function Profile({ user, onSave }) {
   );
 }
 
-function Referrals() {
-  const [copied, setCopied] = useState(false);
-  const code = "CLASHU2026";
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        `${window.location.origin}/referral/${code}`,
-      );
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className="space-y-5">
-      <Panel className="overflow-hidden p-5 sm:p-6">
-        <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-300">
-              Grow together
-            </p>
-            <h2 className="mt-2 text-2xl font-bold text-white">
-              Share opportunities. Build connections.
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
-              Invite people to explore Career Lab opportunities. Your referral
-              code and activity below are sample data for this demo.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-blue-300/20 bg-blue-500/10 p-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">
-              Your referral code
-            </p>
-            <div className="mt-2 flex items-center gap-3">
-              <b className="text-2xl tracking-wider text-white">{code}</b>
-              <button
-                onClick={copy}
-                className="rounded-lg bg-blue-600 p-2 text-white hover:bg-blue-500"
-                title="Copy referral link"
-              >
-                {copied ? <Check size={17} /> : <Bookmark size={17} />}
-              </button>
-            </div>
-            <p className="mt-2 text-[11px] text-blue-200">
-              {copied
-                ? "Referral link copied"
-                : "Click the icon to copy your link"}
-            </p>
-          </div>
-        </div>
-      </Panel>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard
-          icon={Users}
-          label="People referred"
-          value="3"
-          detail="Sample referral records"
-        />
-        <MetricCard
-          icon={Activity}
-          label="Link visits"
-          value="18"
-          detail="Demo visit count"
-          tint="violet"
-        />
-        <MetricCard
-          icon={CheckCheck}
-          label="Registered"
-          value="1"
-          detail="Demo registrations"
-          tint="green"
-        />
-      </div>
-      <Panel className="p-5">
-        <PanelHeading eyebrow="Referral activity" title="People you referred" />
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="text-[10px] uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="pb-3 font-semibold">Name / ID</th>
-                <th className="pb-3 font-semibold">Opportunity</th>
-                <th className="pb-3 font-semibold">Date</th>
-                <th className="pb-3 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DASHBOARD_REFERRALS.map((r) => (
-                <tr key={r.id} className="border-t border-blue-100/10">
-                  <td className="py-4">
-                    <p className="font-semibold text-white">{r.name}</p>
-                    <p className="text-[11px] text-slate-500">{r.id}</p>
-                  </td>
-                  <td className="py-4 text-slate-300">{r.opportunity}</td>
-                  <td className="py-4 text-slate-400">{r.date}</td>
-                  <td className="py-4">
-                    <Status value={r.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-[11px] text-slate-500">
-          Referral metrics and records shown here are illustrative and are not
-          connected to the separate franchisor referral workspace.
-        </p>
-      </Panel>
-    </div>
-  );
-}
-
-function Analytics() {
-  const max = Math.max(...DASHBOARD_CHART.map((d) => d.views));
+function Analytics({ applications = [], referrals = [] }) {
+  const chart = monthlyChart(applications, referrals);
+  const max = Math.max(1, ...chart.map((d) => Math.max(d.applications, d.referrals)));
+  const visits = referrals.reduce((sum, r) => sum + (r.clicks || 0), 0);
+  const joined = referrals.filter((r) => ["Registered", "Converted"].includes(r.status)).length;
+  const range = `${chart[0].month} – ${chart[chart.length - 1].month} ${new Date().getFullYear()}`;
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           icon={TrendingUp}
-          label="Opportunity views"
-          value="80"
-          detail="Illustrative six-month total"
-          trend="Growing interest"
+          label="Referral link visits"
+          value={visits}
+          detail="Clicks on your referral links"
         />
         <MetricCard
           icon={FileText}
           label="Applications submitted"
-          value="13"
-          detail="Illustrative six-month total"
+          value={applications.length}
+          detail="All your enquiries and forms"
           tint="violet"
         />
         <MetricCard
           icon={ArrowUpRight}
-          label="Activity score"
-          value="82%"
-          detail="Demo engagement indicator"
+          label="Referrals registered"
+          value={joined}
+          detail={`Out of ${referrals.length} people referred`}
           tint="green"
         />
       </div>
@@ -1011,26 +955,26 @@ function Analytics() {
           title="Monthly engagement"
           action={
             <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
-              Jun – Nov 2026
+              {range}
             </span>
           }
         />
         <div className="mt-6 flex h-64 items-end gap-3 border-b border-l border-blue-100/10 px-3 pb-2 sm:gap-6">
-          {DASHBOARD_CHART.map((d) => (
+          {chart.map((d) => (
             <div
-              key={d.month}
+              key={d.key}
               className="flex h-full flex-1 flex-col items-center justify-end gap-2"
             >
               <div className="flex h-[88%] w-full items-end justify-center gap-1.5">
                 <div
                   className="w-[38%] rounded-t-lg bg-gradient-to-t from-cyan-700 to-cyan-300 transition hover:brightness-125"
-                  style={{ height: `${(d.views / max) * 100}%` }}
-                  title={`${d.views} views`}
+                  style={{ height: `${Math.max(2, (d.referrals / max) * 100)}%` }}
+                  title={`${d.referrals} referrals`}
                 />
                 <div
                   className="w-[38%] rounded-t-lg bg-gradient-to-t from-blue-800 to-blue-400 transition hover:brightness-125"
                   style={{
-                    height: `${Math.max(8, (d.applications / 4) * 100)}%`,
+                    height: `${Math.max(2, (d.applications / max) * 100)}%`,
                   }}
                   title={`${d.applications} applications`}
                 />
@@ -1041,7 +985,7 @@ function Analytics() {
         </div>
         <div className="mt-5 flex flex-wrap gap-5 text-xs text-slate-400">
           <span className="inline-flex items-center gap-2">
-            <i className="h-2.5 w-2.5 rounded bg-cyan-300" /> Opportunity views
+            <i className="h-2.5 w-2.5 rounded bg-cyan-300" /> Referrals
           </span>
           <span className="inline-flex items-center gap-2">
             <i className="h-2.5 w-2.5 rounded bg-blue-400" /> Applications
@@ -1051,45 +995,55 @@ function Analytics() {
       <Panel className="p-5">
         <PanelHeading eyebrow="Insight" title="Your activity at a glance" />
         <p className="mt-3 text-sm leading-6 text-slate-400">
-          Your sample activity shows more opportunity views in November than in
-          June. Keep your profile updated and check application notifications
-          regularly. These figures are static demonstration values, not live
-          analytics.
+          {applications.length || referrals.length
+            ? `You have sent ${applications.length} application${applications.length === 1 ? "" : "s"} and referred ${referrals.length} ${referrals.length === 1 ? "person" : "people"}; your referral links were opened ${visits} time${visits === 1 ? "" : "s"}. Keep your profile updated and check notifications for status changes.`
+            : "No activity yet. Send an enquiry from the Contact, Become a Franchisee or List Your Brand page, or share a referral link — it will show here."}
         </p>
       </Panel>
     </div>
   );
 }
 
-function Support() {
+function Support({ user, applications = [] }) {
   const [form, setForm] = useState({
     subject: "Application status",
     message: "",
     priority: "Normal",
   });
-  const [tickets, setTickets] = useState([
-    {
-      id: "TKT-2041",
-      subject: "How can I update my application?",
-      status: "Resolved",
-      date: "Nov 20, 2026",
-    },
-  ]);
   const [sent, setSent] = useState(false);
-  const submit = (e) => {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [submitConsultationForm] = useSubmitConsultationFormMutation();
+  // the user's real support requests (sent from here earlier)
+  const tickets = applications
+    .filter((a) => a.title.includes("Support:"))
+    .map((a) => ({
+      id: String(a.id).slice(-6).toUpperCase(),
+      subject: a.title.replace(/^Consultation — Support:\s*/, ""),
+      status: a.status,
+      date: a.submitted,
+    }));
+  const submit = async (e) => {
     e.preventDefault();
-    if (!form.message.trim()) return;
-    setTickets((t) => [
-      {
-        id: `TKT-${Math.floor(2000 + Math.random() * 7000)}`,
-        subject: form.subject,
-        status: "Submitted (demo)",
-        date: "Just now",
-      },
-      ...t,
-    ]);
-    setForm((f) => ({ ...f, message: "" }));
-    setSent(true);
+    if (!form.message.trim() || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      // POST /forms/consultation — reaches the team like any enquiry
+      await submitConsultationForm({
+        name: user?.fullName || user?.email || "Website user",
+        email: user?.email || "",
+        phone: user?.phone || "Not provided",
+        interest: `Support: ${form.subject}`,
+        message: `[${form.priority} priority] ${form.message.trim()}`,
+      }).unwrap();
+      setForm((f) => ({ ...f, message: "" }));
+      setSent(true);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSending(false);
+    }
   };
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_.9fr]">
@@ -1100,8 +1054,8 @@ function Support() {
           action={<CircleHelp size={18} className="text-blue-300" />}
         />
         <p className="mt-2 text-sm text-slate-400">
-          Tell us what you need help with. Your request will be added to this
-          local demo view.
+          Tell us what you need help with. Our team gets your request and
+          replies by email or phone.
         </p>
         <form onSubmit={submit} className="mt-5 space-y-4">
           <label className="block">
@@ -1158,12 +1112,20 @@ function Support() {
               className="w-full resize-y rounded-xl border border-blue-100/10 bg-[#07152d] px-3.5 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-blue-400"
             />
           </label>
-          <button className="support-submit-button inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500">
-            <Send size={15} /> Submit request
+          <button
+            disabled={sending}
+            className="support-submit-button inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500"
+          >
+            <Send size={15} /> {sending ? "Sending…" : "Submit request"}
           </button>
           {sent && (
             <p className="text-xs text-emerald-300">
-              Demo ticket added below. No email or admin notification was sent.
+              Request sent. Our team will get back to you soon.
+            </p>
+          )}
+          {error && (
+            <p className="text-xs text-red-300" role="alert">
+              {error}
             </p>
           )}
         </form>
@@ -1171,6 +1133,9 @@ function Support() {
       <Panel className="p-5">
         <PanelHeading eyebrow="Your requests" title="Support tickets" />
         <div className="mt-5 space-y-3">
+          {tickets.length === 0 && (
+            <p className="text-sm text-slate-500">No support requests yet.</p>
+          )}
           {tickets.map((t) => (
             <div
               key={t.id}
@@ -1212,6 +1177,7 @@ export default function UserDashboard() {
     loading: applicationsLoading,
     error: applicationsError,
   } = useSubmissions();
+  const { referrals } = useReferrals();
   const validSections = NAV_ITEMS.map((item) => item.id);
   const requestedSection = new URLSearchParams(location.search).get("section");
   const [section, setSection] = useState(
@@ -1234,7 +1200,25 @@ export default function UserDashboard() {
       document.body.style.overflow = previousOverflow;
     };
   }, [mobileSidebarOpen]);
-  const [notifications, setNotifications] = useState(DASHBOARD_NOTIFICATIONS);
+  const [readSet, setReadSet] = useState(readIds);
+  const notifications = useMemo(
+    () => buildNotifications(user, applications).map((n) => ({ ...n, unread: !readSet.has(n.id) })),
+    [user, applications, readSet],
+  );
+  // Notifications() calls setNotifications(list => list with unread:false)
+  const setNotifications = (update) => {
+    const next = typeof update === "function" ? update(notifications) : update;
+    const ids = new Set(readSet);
+    next.forEach((n) => {
+      if (!n.unread) ids.add(n.id);
+    });
+    setReadSet(ids);
+    try {
+      localStorage.setItem(READ_KEY, JSON.stringify([...ids].slice(-500)));
+    } catch {
+      // storage blocked: read state lasts for this visit only
+    }
+  };
   const unread = useMemo(
     () => notifications.filter((n) => n.unread).length,
     [notifications],
@@ -1269,6 +1253,7 @@ export default function UserDashboard() {
         setSection={setSection}
         notifications={notifications}
         applications={applications}
+        referrals={referrals}
       />
     ) : section === "applications" ? (
       <Applications
@@ -1288,9 +1273,9 @@ export default function UserDashboard() {
     ) : section === "referrals" ? (
       <ReferralDashboard embedded />
     ) : section === "charts" ? (
-      <Analytics />
+      <Analytics applications={applications} referrals={referrals} />
     ) : (
-      <Support />
+      <Support user={user} applications={applications} />
     );
   const accountTypeLabel = /franchisor/i.test(
     `${user.accountType || ""} ${user.role || ""}`,
@@ -1465,10 +1450,6 @@ export default function UserDashboard() {
             <span className="font-semibold text-blue-200">{active.label}</span>
           </div>
           {content}
-          <p className="mt-7 text-center text-[10px] text-slate-600">
-            Demo dashboard · Data is static and changes are temporary in this
-            browser session.
-          </p>
         </section>
       </div>
     </main>
