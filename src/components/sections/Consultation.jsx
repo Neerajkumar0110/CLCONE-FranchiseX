@@ -7,11 +7,9 @@ import {
   errorText,
   useSubmitConsultationFormMutation,
 } from "../../store/api/franchisexApi";
-import { useAuth } from "../../store/hooks";
 
 export default function Consultation() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
   const [submitConsultationForm] = useSubmitConsultationFormMutation();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -29,31 +27,28 @@ export default function Consultation() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitting) return;
-    if (isAuthenticated) {
-      const form = new FormData(event.currentTarget);
-      const payload = {
-        name: String(form.get("name") || "").trim(),
-        email: String(form.get("email") || "").trim(),
-        phone: String(form.get("phone") || "").trim(),
-        pincode: String(form.get("pincode") || "").trim(),
-        address: String(form.get("address") || "").trim(),
-        interest: String(form.get("interest") || ""),
-        message: "",
-      };
-      setSubmitting(true);
-      setError("");
-      try {
-        await submitConsultationForm(payload).unwrap(); // POST /forms/consultation
-        setSubmitted(true);
-      } catch (err) {
-        setError(errorText(err));
-      } finally {
-        setSubmitting(false);
-      }
-      return;
+    // Anyone can send it (no sign-in needed). When signed in, the token goes
+    // along automatically and the request is linked to the account.
+    const form = new FormData(event.currentTarget);
+    const payload = {
+      name: String(form.get("name") || "").trim(),
+      email: String(form.get("email") || "").trim(),
+      phone: String(form.get("phone") || "").trim(),
+      pincode: String(form.get("pincode") || "").trim(),
+      address: String(form.get("address") || "").trim(),
+      interest: String(form.get("interest") || ""),
+      message: "",
+    };
+    setSubmitting(true);
+    setError("");
+    try {
+      await submitConsultationForm(payload).unwrap(); // POST /forms/consultation
+      setSubmitted(true);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSubmitting(false);
     }
-
-    navigate("/register", { state: { openRegister: true } });
   };
 
   return (
@@ -133,7 +128,7 @@ export default function Consultation() {
                     type="email"
                     inputMode="email"
                     maxLength={254}
-                    pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                    pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
                     title="Enter a valid email address, such as name@example.com."
                     placeholder="Enter your email"
                     autoComplete="email"

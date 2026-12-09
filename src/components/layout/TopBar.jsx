@@ -520,7 +520,7 @@ export default function TopBar() {
                         type="tel"
                         placeholder="+91 98765 43210"
                         autoComplete="tel"
-                        pattern="[+()\d\s\-]{7,30}"
+                        pattern="[+\(\)\d\s\-]{7,30}"
                         title="Enter a valid phone number"
                         required
                       />

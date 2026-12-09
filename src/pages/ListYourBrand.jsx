@@ -449,7 +449,7 @@ export default function ListYourBrand() {
                     inputMode="email"
                     autoComplete="email"
                     maxLength={254}
-                    pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                    pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
                     title="Enter a valid email address, such as name@example.com."
                     placeholder="contact@yourbrand.com"
                     hint="This will be your login username"

@@ -44,7 +44,7 @@ export default function StepContact({ data, onChange, onNext }) {
             required
             minLength={2}
             maxLength={50}
-            pattern="[A-Za-z][A-Za-z .'’-]{1,49}"
+            pattern="[A-Za-z][A-Za-z .'’\-]{1,49}"
             title="Enter a name using letters, spaces, apostrophes, or hyphens (2–50 characters)."
             autoComplete="given-name"
             {...bind("firstName")}
@@ -55,7 +55,7 @@ export default function StepContact({ data, onChange, onNext }) {
             required
             minLength={2}
             maxLength={50}
-            pattern="[A-Za-z][A-Za-z .'’-]{1,49}"
+            pattern="[A-Za-z][A-Za-z .'’\-]{1,49}"
             title="Enter a name using letters, spaces, apostrophes, or hyphens (2–50 characters)."
             autoComplete="family-name"
             {...bind("lastName")}
@@ -68,7 +68,7 @@ export default function StepContact({ data, onChange, onNext }) {
             inputMode="email"
             autoComplete="email"
             maxLength={254}
-            pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
             title="Enter a valid email address, such as name@example.com."
             {...bind("email")}
           />

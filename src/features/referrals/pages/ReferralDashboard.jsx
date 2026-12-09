@@ -652,7 +652,7 @@ export default function ReferralDashboard({ embedded = false }) {
                   inputMode="email"
                   autoComplete="email"
                   maxLength={254}
-                  pattern="[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+                  pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
                   title="Enter a valid email address, such as name@example.com."
                   value={form.email}
                   onChange={(e) => updateForm("email", e.target.value)}
