@@ -44,14 +44,13 @@ import {
 } from "lucide-react";
 import {
   DASHBOARD_ACTIVITY,
+  DASHBOARD_APPLICATIONS,
   DASHBOARD_CHART,
   DASHBOARD_NOTIFICATIONS,
   DASHBOARD_REFERRALS,
 } from "../../../data/userDashboardData";
 import ReferralDashboard from "../../referrals/pages/ReferralDashboard";
 import CountryPhoneInput from "../../../components/forms/CountryPhoneInput";
-import { errorText } from "../../../store/api/franchisexApi";
-import { useAuth, useSubmissions } from "../../../store/hooks";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -70,13 +69,6 @@ const statusClass = {
   Contacted: "bg-sky-400/10 text-sky-300 ring-sky-400/20",
   Registered: "bg-violet-400/10 text-violet-300 ring-violet-400/20",
   Pending: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
-  New: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
-  Qualified: "bg-violet-400/10 text-violet-300 ring-violet-400/20",
-  Matched: "bg-violet-400/10 text-violet-300 ring-violet-400/20",
-  Approved: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
-  Listed: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
-  Closed: "bg-slate-400/10 text-slate-300 ring-slate-400/20",
-  Rejected: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
 };
 
 function Status({ value }) {
@@ -152,7 +144,7 @@ function MetricCard({
   );
 }
 
-function Overview({ user, setSection, notifications, applications = [] }) {
+function Overview({ user, setSection, notifications }) {
   const firstName = user.fullName?.split(" ")[0] || "there";
   return (
     <div className="space-y-6">
@@ -193,24 +185,14 @@ function Overview({ user, setSection, notifications, applications = [] }) {
         <MetricCard
           icon={FileText}
           label="Total applications"
-          value={applications.length}
+          value="4"
           detail="Across all programmes"
+          trend="2 updated this month"
         />
         <MetricCard
           icon={Clock3}
           label="In progress"
-          value={
-            applications.filter(
-              (a) =>
-                ![
-                  "Closed",
-                  "Completed",
-                  "Rejected",
-                  "Listed",
-                  "Approved",
-                ].includes(a.status),
-            ).length
-          }
+          value="2"
           detail="Currently being processed"
           tint="violet"
         />
@@ -309,7 +291,7 @@ function Overview({ user, setSection, notifications, applications = [] }) {
   );
 }
 
-function Applications({ applications, location, navigate, loading, error }) {
+function Applications({ applications, location, navigate }) {
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
   const selectedId = new URLSearchParams(location.search).get("application");
@@ -365,7 +347,12 @@ function Applications({ applications, location, navigate, loading, error }) {
               className="rounded-xl border border-blue-100/10 bg-[#07152d] px-3 py-3 text-sm text-slate-200 outline-none"
             >
               <option>All</option>
-              {[...new Set(applications.map((a) => a.status))].map((s) => (
+              {[
+                "Under Review",
+                "In Progress",
+                "Completed",
+                "Action Required",
+              ].map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
@@ -400,13 +387,7 @@ function Applications({ applications, location, navigate, loading, error }) {
             ))}
             {filtered.length === 0 && (
               <p className="rounded-xl border border-dashed border-blue-100/15 p-8 text-center text-sm text-slate-500">
-                {loading
-                  ? "Loading your applications..."
-                  : error
-                    ? error
-                    : applications.length === 0
-                      ? "You have not submitted any forms yet."
-                      : "No applications match your search."}
+                No applications match your search.
               </p>
             )}
           </div>
@@ -552,8 +533,6 @@ function Profile({ user, onSave }) {
   });
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
   const [imageError, setImageError] = useState(false);
   const update = (key, value) => {
     setProfile((p) => ({ ...p, [key]: value }));
@@ -587,7 +566,7 @@ function Profile({ user, onSave }) {
       <span className="mb-2 block text-xs font-semibold text-slate-300">
         {label}
       </span>
-      {!editing || key === "email" ? (
+      {!editing ? (
         <div className="min-h-[44px] rounded-xl border border-blue-100/10 bg-[#07152d]/70 px-3.5 py-3 text-sm text-slate-300">
           {profile[key] || (
             <span className="text-slate-600">Not added yet</span>
@@ -625,20 +604,11 @@ function Profile({ user, onSave }) {
     };
     reader.readAsDataURL(file);
   };
-  const submit = async (event) => {
+  const submit = (event) => {
     event.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    setSaveError("");
-    try {
-      await onSave(profile); // PATCH /me
-      setEditing(false);
-      setSaved(true);
-    } catch (error) {
-      setSaveError(errorText(error));
-    } finally {
-      setSaving(false);
-    }
+    onSave(profile);
+    setEditing(false);
+    setSaved(true);
   };
   return (
     <div className="space-y-5">
@@ -809,10 +779,9 @@ function Profile({ user, onSave }) {
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                 <button
                   type="submit"
-                  disabled={saving}
                   className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-500"
                 >
-                  <Save size={16} /> {saving ? "Saving..." : "Save changes"}
+                  <Save size={16} /> Save changes
                 </button>
                 <button
                   type="button"
@@ -842,15 +811,7 @@ function Profile({ user, onSave }) {
             )}
             {saved && (
               <p className="text-xs font-medium text-emerald-300 sm:col-span-2">
-                Profile updated successfully.
-              </p>
-            )}
-            {saveError && (
-              <p
-                role="alert"
-                className="text-xs font-medium text-rose-300 sm:col-span-2"
-              >
-                {saveError}
+                Profile updated and saved for this browser session.
               </p>
             )}
             {!editing && (
@@ -1206,12 +1167,15 @@ function Support() {
 export default function UserDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, updateProfile } = useAuth();
-  const {
-    applications,
-    loading: applicationsLoading,
-    error: applicationsError,
-  } = useSubmissions();
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(
+        sessionStorage.getItem("franchisex_current_user") || "null",
+      );
+    } catch {
+      return null;
+    }
+  });
   const validSections = NAV_ITEMS.map((item) => item.id);
   const requestedSection = new URLSearchParams(location.search).get("section");
   const [section, setSection] = useState(
@@ -1234,6 +1198,7 @@ export default function UserDashboard() {
       document.body.style.overflow = previousOverflow;
     };
   }, [mobileSidebarOpen]);
+  const [applications] = useState(DASHBOARD_APPLICATIONS);
   const [notifications, setNotifications] = useState(DASHBOARD_NOTIFICATIONS);
   const unread = useMemo(
     () => notifications.filter((n) => n.unread).length,
@@ -1250,7 +1215,8 @@ export default function UserDashboard() {
             Please sign in to continue
           </h1>
           <p className="mt-2 text-sm text-slate-400">
-            Your user dashboard is available after you sign in to your account.
+            Your user dashboard is available after signing in with the demo
+            account.
           </p>
           <button
             onClick={() => navigate("/", { state: { openLogin: true } })}
@@ -1268,15 +1234,12 @@ export default function UserDashboard() {
         user={user}
         setSection={setSection}
         notifications={notifications}
-        applications={applications}
       />
     ) : section === "applications" ? (
       <Applications
         applications={applications}
         location={location}
         navigate={navigate}
-        loading={applicationsLoading}
-        error={applicationsError}
       />
     ) : section === "notifications" ? (
       <Notifications
@@ -1284,7 +1247,18 @@ export default function UserDashboard() {
         setNotifications={setNotifications}
       />
     ) : section === "profile" ? (
-      <Profile user={user} onSave={updateProfile} />
+      <Profile
+        user={user}
+        onSave={(updatedProfile) => {
+          const updatedUser = { ...user, ...updatedProfile };
+          setUser(updatedUser);
+          sessionStorage.setItem(
+            "franchisex_current_user",
+            JSON.stringify(updatedUser),
+          );
+          window.dispatchEvent(new Event("franchisex-auth-change"));
+        }}
+      />
     ) : section === "referrals" ? (
       <ReferralDashboard embedded />
     ) : section === "charts" ? (
@@ -1301,7 +1275,8 @@ export default function UserDashboard() {
   const avatarImage =
     user.profileImage || user.avatar || user.photoURL || user.image;
   const signOut = () => {
-    logout();
+    sessionStorage.removeItem("franchisex_current_user");
+    window.dispatchEvent(new Event("franchisex-auth-change"));
     navigate("/");
   };
   return (

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../../store/hooks";
-import { errorText } from "../../store/api/franchisexApi";
-import OtpInput from "../auth/OtpInput";
+import { authenticateMockUser } from "../../data/mockUsers";
 import companyLogo from "../../assets/logo.png";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -9,6 +7,8 @@ import {
   X,
   Building2,
   Store,
+  Eye,
+  EyeOff,
   ArrowRight,
   UserPlus,
   Handshake,
@@ -17,46 +17,28 @@ import {
   Bell,
   BarChart3,
   Headphones,
+  KeyRound,
 } from "lucide-react";
-const OTP_LENGTH = 6;
-const RESEND_SECONDS = 15;
-
 export default function TopBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
-  // Franchisee is selected by default.
-  const [accountType, setAccountType] = useState("franchisee");
-  const [authView, setAuthView] = useState("login"); // "login" | "signup"
-  const [step, setStep] = useState("details"); // "details" -> "otp"
-  const [otp, setOtp] = useState("");
-  const [timer, setTimer] = useState(0); // resend countdown (seconds)
-  const [pending, setPending] = useState(null); // what we send again on "Resend OTP"
+  const [accountType, setAccountType] = useState("franchisor");
+  const [authView, setAuthView] = useState("login");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [notice, setNotice] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const {
-    user: currentUser,
-    requestRegisterOtp,
-    requestLoginOtp,
-    verifyRegister,
-    verifyLogin,
-  } = useAuth();
-
-  // 15 s resend countdown
-  useEffect(() => {
-    if (timer <= 0) return undefined;
-    const id = setTimeout(() => setTimer((t) => t - 1), 1000);
-    return () => clearTimeout(id);
-  }, [timer]);
-
-  const resetOtpState = () => {
-    setStep("details");
-    setOtp("");
-    setTimer(0);
-    setPending(null);
-  };
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(
+        sessionStorage.getItem("franchisex_current_user") || "null",
+      );
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     if (!accountMenuOpen) return undefined;
@@ -90,7 +72,8 @@ export default function TopBar() {
 
   const openAuth = (view) => {
     setNotice("");
-    resetOtpState();
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setAuthView(view);
     setLoginOpen(true);
   };
@@ -103,9 +86,24 @@ export default function TopBar() {
   }, []);
 
   useEffect(() => {
+    const syncUser = () => {
+      try {
+        setCurrentUser(
+          JSON.parse(
+            sessionStorage.getItem("franchisex_current_user") || "null",
+          ),
+        );
+      } catch {
+        setCurrentUser(null);
+      }
+    };
+    window.addEventListener("franchisex-auth-change", syncUser);
+    return () => window.removeEventListener("franchisex-auth-change", syncUser);
+  }, []);
+
+  useEffect(() => {
     if (location.state?.openLogin) {
       setNotice("");
-      resetOtpState();
       setAuthView("login");
       setAccountType("franchisee");
       setLoginOpen(true);
@@ -117,7 +115,8 @@ export default function TopBar() {
     }
     if (location.state?.openRegister) {
       setNotice("");
-      resetOtpState();
+      setShowPassword(false);
+      setShowConfirmPassword(false);
       setAuthView("signup");
       setLoginOpen(true);
       navigate(`${location.pathname}${location.search}`, {
@@ -135,104 +134,50 @@ export default function TopBar() {
 
   const changeView = (view) => {
     setNotice("");
-    resetOtpState();
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setAuthView(view);
   };
 
-  const startTimer = (seconds = RESEND_SECONDS) => setTimer(seconds);
-
-  // Ask the backend to email a code (first send and "Resend OTP" use the same call).
-  const sendOtp = async (details) => {
-    const result =
-      details.flow === "signup"
-        ? await requestRegisterOtp(details.payload)
-        : await requestLoginOtp(details.payload);
-    setPending(details);
-    setOtp("");
-    setStep("otp");
-    startTimer(RESEND_SECONDS);
-    return result;
-  };
-
-  // Step 1: form -> Send OTP
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
-    if (submitting) return;
-    const data = new FormData(event.currentTarget);
-    const text = (name) => String(data.get(name) || "").trim();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const password = data.get("password");
 
-    const details =
-      authView === "signup"
-        ? {
-            flow: "signup",
-            email: text("email"),
-            payload: {
-              fullName: text("fullName"),
-              email: text("email"),
-              phone: text("phone"),
-              location: text("location"),
-              accountType,
-            },
-          }
-        : {
-            flow: "login",
-            email: text("identity"),
-            payload: { identity: text("identity"), accountType },
-          };
-
-    setSubmitting(true);
-    setNotice("");
-    try {
-      await sendOtp(details);
-    } catch (error) {
-      setNotice(errorText(error));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Step 2: 6 digits -> Verify OTP -> signed in -> /account
-  const handleVerify = async (event) => {
-    event.preventDefault();
-    if (submitting || !pending) return;
-    if (otp.length !== OTP_LENGTH) {
-      setNotice("Enter the 6-digit code.");
+    if (authView === "forgot") {
+      setNotice(
+        "If an account exists for this email, password reset instructions will be sent. Connect a backend email/reset service to enable password recovery.",
+      );
       return;
     }
-    setSubmitting(true);
-    setNotice("");
-    try {
-      if (pending.flow === "signup") {
-        await verifyRegister({ email: pending.payload.email, otp });
-      } else {
-        await verifyLogin({ identity: pending.payload.identity, otp });
-      }
-      setLoginOpen(false);
-      resetOtpState();
-      navigate("/account");
-    } catch (error) {
-      setNotice(errorText(error));
-      setOtp("");
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
-  const handleResend = async () => {
-    if (submitting || timer > 0 || !pending) return;
-    setSubmitting(true);
-    setNotice("");
-    try {
-      await sendOtp(pending);
-      setNotice("A new code has been sent.");
-    } catch (error) {
-      // 429 = backend wants us to wait a little longer
-      const wait = Number(error?.errors?.retryAfterSeconds);
-      if (wait > 0) startTimer(wait);
-      setNotice(errorText(error));
-    } finally {
-      setSubmitting(false);
+    if (authView === "signup") {
+      if (password !== data.get("confirmPassword")) {
+        setNotice("Passwords do not match. Please try again.");
+        return;
+      }
+      setNotice(
+        "Your registration form is ready. Connect a backend authentication API to create and securely save accounts.",
+      );
+      return;
     }
+
+    const identity = data.get("email") || data.get("username");
+    const user = authenticateMockUser(identity, password, accountType);
+    if (!user) {
+      setNotice(
+        "Sign-in failed. Check your account type, email/username and password, then try again.",
+      );
+      return;
+    }
+    const { password: _password, ...safeUser } = user;
+    sessionStorage.setItem("franchisex_current_user", JSON.stringify(safeUser));
+    setCurrentUser(safeUser);
+    window.dispatchEvent(new CustomEvent("franchisex-auth-change"));
+    setLoginOpen(false);
+    setNotice("");
+    navigate("/account");
   };
 
   return (
@@ -441,22 +386,28 @@ export default function TopBar() {
               <div className="company-brand-row">
                 <img src={companyLogo} alt="Career Lab Consulting logo" />
               </div>
-              <h2 id="member-title">
-                {step === "otp"
-                  ? "Verify your email"
-                  : authView === "signup"
-                    ? "Create your account"
+              <h2
+                id="member-title"
+                className={authView === "forgot" ? "member-title-forgot" : ""}
+              >
+                {authView === "forgot" && (
+                  <KeyRound className="forgot-title-icon" aria-hidden="true" />
+                )}
+                {authView === "signup"
+                  ? "Create your account"
+                  : authView === "forgot"
+                    ? "Forgot password?"
                     : "Welcome back"}
               </h2>
               <p className="member-subtitle">
-                {step === "otp"
-                  ? "Enter the 6-digit code we sent to your email."
-                  : authView === "signup"
-                    ? "Register to get started with Career Lab Consulting."
-                    : "Sign in with a one-time code sent to your email."}
+                {authView === "signup"
+                  ? "Register to get started with Career Lab Consulting."
+                  : authView === "forgot"
+                    ? "Enter your registered email address and we’ll help you reset your password."
+                    : "Sign in to your account to continue."}
               </p>
 
-              {step === "details" && (
+              {authView !== "forgot" && (
                 <div
                   className="member-tabs"
                   role="tablist"
@@ -489,158 +440,187 @@ export default function TopBar() {
                 </div>
               )}
 
-              {step === "details" ? (
-                <form className="member-form" onSubmit={handleSubmit}>
-                  {authView === "signup" ? (
-                    <>
-                      <label htmlFor="member-fullname">Full Name</label>
+              <form className="member-form" onSubmit={handleSubmit}>
+                {authView === "signup" && (
+                  <>
+                    <label htmlFor="member-fullname">Full Name</label>
+                    <input
+                      id="member-fullname"
+                      name="fullName"
+                      type="text"
+                      placeholder="Enter your full name"
+                      autoComplete="name"
+                      required
+                    />
+                  </>
+                )}
+
+                <label htmlFor="member-identity">
+                  {authView === "forgot" ||
+                  authView === "signup" ||
+                  accountType === "franchisee"
+                    ? "Email Address"
+                    : "Username"}
+                </label>
+                <input
+                  id="member-identity"
+                  name={
+                    authView === "forgot" ||
+                    authView === "signup" ||
+                    accountType === "franchisee"
+                      ? "email"
+                      : "username"
+                  }
+                  type={
+                    authView === "forgot" ||
+                    authView === "signup" ||
+                    accountType === "franchisee"
+                      ? "email"
+                      : "text"
+                  }
+                  placeholder={
+                    authView === "forgot" ||
+                    authView === "signup" ||
+                    accountType === "franchisee"
+                      ? "Enter your email address"
+                      : "Enter your username"
+                  }
+                  autoComplete={
+                    authView === "forgot" ||
+                    authView === "signup" ||
+                    accountType === "franchisee"
+                      ? "email"
+                      : "username"
+                  }
+                  required
+                />
+
+                {authView !== "forgot" && (
+                  <>
+                    <label htmlFor="member-password">Password</label>
+                    <div className="member-password-wrap">
                       <input
-                        id="member-fullname"
-                        name="fullName"
-                        type="text"
-                        placeholder="Enter your full name"
-                        autoComplete="name"
+                        id="member-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder={
+                          authView === "signup"
+                            ? "Create a password"
+                            : "Enter your password"
+                        }
+                        autoComplete={
+                          authView === "signup"
+                            ? "new-password"
+                            : "current-password"
+                        }
+                        minLength={6}
                         required
                       />
-
-                      <label htmlFor="member-email">Email Address</label>
-                      <input
-                        id="member-email"
-                        name="email"
-                        type="email"
-                        placeholder="Enter your email address"
-                        autoComplete="email"
-                        required
-                      />
-
-                      <label htmlFor="member-phone">Phone</label>
-                      <input
-                        id="member-phone"
-                        name="phone"
-                        type="tel"
-                        placeholder="+91 98765 43210"
-                        autoComplete="tel"
-                        pattern="[+()\d\s\-]{7,30}"
-                        title="Enter a valid phone number"
-                        required
-                      />
-
-                      <label htmlFor="member-location">Location</label>
-                      <input
-                        id="member-location"
-                        name="location"
-                        type="text"
-                        placeholder="City, State"
-                        autoComplete="address-level2"
-                        required
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <label htmlFor="member-identity">Email or Username</label>
-                      <input
-                        id="member-identity"
-                        name="identity"
-                        type="text"
-                        placeholder="Enter your email or username"
-                        autoComplete="username"
-                        required
-                      />
-                    </>
-                  )}
-
-                  <button
-                    className={`member-signin ${accountType}`}
-                    type="submit"
-                    disabled={submitting}
-                  >
-                    {submitting ? "Sending..." : "Send OTP"}{" "}
-                    <ArrowRight size={17} />
-                  </button>
-                  {notice && (
-                    <p className="member-notice" role="status">
-                      {notice}
-                    </p>
-                  )}
-                </form>
-              ) : (
-                <form className="member-form" onSubmit={handleVerify}>
-                  <p className="otp-help">
-                    Code sent to <strong>{pending?.email}</strong>{" "}
-                    <button
-                      type="button"
-                      className="otp-change-btn"
-                      onClick={() => {
-                        setNotice("");
-                        resetOtpState();
-                      }}
-                    >
-                      Change
-                    </button>
-                  </p>
-
-                  <OtpInput
-                    value={otp}
-                    onChange={setOtp}
-                    length={OTP_LENGTH}
-                    disabled={submitting}
-                  />
-
-                  <button
-                    className={`member-signin ${accountType}`}
-                    type="submit"
-                    disabled={submitting || otp.length !== OTP_LENGTH}
-                  >
-                    {submitting ? "Verifying..." : "Verify OTP"}{" "}
-                    <ArrowRight size={17} />
-                  </button>
-
-                  <div className="otp-resend-row">
-                    {timer > 0 && (
-                      <span aria-live="polite">
-                        Resend code in 0:{String(timer).padStart(2, "0")}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="otp-resend-btn"
-                      onClick={handleResend}
-                      disabled={timer > 0 || submitting}
-                    >
-                      Resend OTP
-                    </button>
-                  </div>
-                  {notice && (
-                    <p className="member-notice" role="status">
-                      {notice}
-                    </p>
-                  )}
-                </form>
-              )}
-
-              {step === "details" && (
-                <p className="member-register">
-                  {authView === "login" ? (
-                    <>
-                      New here?{" "}
                       <button
                         type="button"
-                        onClick={() => changeView("signup")}
+                        onClick={() => setShowPassword((value) => !value)}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
                       >
-                        Create your account
+                        {showPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
                       </button>
-                    </>
-                  ) : authView === "signup" ? (
-                    <>
-                      Already have an account?{" "}
-                      <button type="button" onClick={() => changeView("login")}>
-                        Sign in
-                      </button>
-                    </>
-                  ) : null}
-                </p>
-              )}
-              {step === "details" && (
+                    </div>
+
+                    {authView === "signup" && (
+                      <>
+                        <label htmlFor="member-confirm-password">
+                          Confirm Password
+                        </label>
+                        <div className="member-password-wrap">
+                          <input
+                            id="member-confirm-password"
+                            name="confirmPassword"
+                            type={showConfirmPassword ? "text" : "password"}
+                            placeholder="Confirm your password"
+                            autoComplete="new-password"
+                            minLength={6}
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowConfirmPassword((value) => !value)
+                            }
+                            aria-label={
+                              showConfirmPassword
+                                ? "Hide confirm password"
+                                : "Show confirm password"
+                            }
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff size={18} />
+                            ) : (
+                              <Eye size={18} />
+                            )}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+
+                <button
+                  className={`member-signin ${accountType}`}
+                  type="submit"
+                >
+                  {authView === "signup"
+                    ? "Create Account"
+                    : authView === "forgot"
+                      ? "Send Reset Instructions"
+                      : "Sign In"}{" "}
+                  <ArrowRight size={17} />
+                </button>
+                {authView === "login" && (
+                  <button
+                    type="button"
+                    className="member-forgot"
+                    onClick={() => changeView("forgot")}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+                {notice && (
+                  <p className="member-notice" role="status">
+                    {notice}
+                  </p>
+                )}
+              </form>
+
+              <p className="member-register">
+                {authView === "login" ? (
+                  <>
+                    New here?{" "}
+                    <button type="button" onClick={() => changeView("signup")}>
+                      Create your account
+                    </button>
+                  </>
+                ) : authView === "signup" ? (
+                  <>
+                    Already have an account?{" "}
+                    <button type="button" onClick={() => changeView("login")}>
+                      Sign in
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Remembered your password?{" "}
+                    <button type="button" onClick={() => changeView("login")}>
+                      Back to sign in
+                    </button>
+                  </>
+                )}
+              </p>
+              {authView !== "forgot" && (
                 <p className="member-help">
                   {accountType === "franchisor" ? "Franchisor" : "Franchisee"}{" "}
                   account access. Contact admin if you need help.

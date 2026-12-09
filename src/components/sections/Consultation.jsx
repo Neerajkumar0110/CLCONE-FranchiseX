@@ -3,19 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Mail, Phone, UserRound, ArrowRight } from "lucide-react";
 import { CONSULTATION_OPTIONS } from "../../data/consultationOptions";
 import CountryPhoneInput from "../forms/CountryPhoneInput";
-import {
-  errorText,
-  useSubmitConsultationFormMutation,
-} from "../../store/api/franchisexApi";
-import { useAuth } from "../../store/hooks";
 
 export default function Consultation() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  const [submitConsultationForm] = useSubmitConsultationFormMutation();
   const [submitted, setSubmitted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!submitted) return undefined;
@@ -26,30 +17,19 @@ export default function Consultation() {
     return () => window.clearTimeout(redirectTimer);
   }, [submitted, navigate]);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
-    if (submitting) return;
-    if (isAuthenticated) {
-      const form = new FormData(event.currentTarget);
-      const payload = {
-        name: String(form.get("name") || "").trim(),
-        email: String(form.get("email") || "").trim(),
-        phone: String(form.get("phone") || "").trim(),
-        pincode: String(form.get("pincode") || "").trim(),
-        address: String(form.get("address") || "").trim(),
-        interest: String(form.get("interest") || ""),
-        message: "",
-      };
-      setSubmitting(true);
-      setError("");
-      try {
-        await submitConsultationForm(payload).unwrap(); // POST /forms/consultation
-        setSubmitted(true);
-      } catch (err) {
-        setError(errorText(err));
-      } finally {
-        setSubmitting(false);
-      }
+    let signedInUser = null;
+    try {
+      signedInUser = JSON.parse(
+        sessionStorage.getItem("franchisex_current_user") || "null",
+      );
+    } catch {
+      signedInUser = null;
+    }
+
+    if (signedInUser) {
+      setSubmitted(true);
       return;
     }
 
@@ -204,18 +184,8 @@ export default function Consultation() {
                 </a>
                 .
               </p>
-              {error && (
-                <p className="form-api-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <button
-                className="btn contact-submit-btn"
-                type="submit"
-                disabled={submitting}
-              >
-                {submitting ? "Submitting..." : "Submit"}{" "}
-                <ArrowRight size={17} />
+              <button className="btn contact-submit-btn" type="submit">
+                Submit <ArrowRight size={17} />
               </button>
               <p className="contact-form-footnote">
                 Your details help us guide you to the right opportunity.

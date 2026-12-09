@@ -7,13 +7,7 @@ import {
   FUNDING,
   STATES,
 } from "../../data/formOptions";
-export default function StepPreferences({
-  data,
-  onChange,
-  onBack,
-  onSubmit,
-  submitting = false,
-}) {
+export default function StepPreferences({ data, onChange, onBack, onSubmit }) {
   const bind = (k) => ({
     value: data[k],
     onChange: (e) => onChange(k, e.target.value),
@@ -120,8 +114,8 @@ export default function StepPreferences({
         <button className="btn ghost" type="button" onClick={onBack}>
           ← Back
         </button>
-        <button className="btn" type="submit" disabled={submitting}>
-          {submitting ? "Submitting..." : "Submit Profile"}
+        <button className="btn" type="submit">
+          Submit Profile
         </button>
       </div>
     </form>

@@ -1,77 +1,65 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
-import { getPortal } from "../lib/referralConfig";
-import { useTrackReferralClickMutation } from "../../../store/api/franchisexApi";
-
-const APPROVED_HOSTS = [
-  "careerlabconsulting.com",
-  "www.careerlabconsulting.com",
-];
+import {
+  getPortal,
+  readReferrals,
+  writeReferrals,
+} from "../lib/referralConfig";
 
 export default function ReferralRedirect() {
   const { code } = useParams();
-  const [trackReferralClick] = useTrackReferralClickMutation();
+  const [searchParams] = useSearchParams();
   const started = useRef("");
-  const active = useRef(false);
-  const timerRef = useRef(0);
   const [message, setMessage] = useState("Checking your referral link…");
   const [destination, setDestination] = useState("");
 
   useEffect(() => {
-    // POST /r/:code  -> counts a click and returns { destination, name, opportunity }
-    const run = () =>
-      trackReferralClick(code)
-        .unwrap()
-        .then((result) => {
-          if (!active.current) return;
-          let target;
-          try {
-            target = new URL(result.destination);
-          } catch {
-            setMessage("This referral link is invalid or expired.");
-            return;
-          }
-          if (!APPROVED_HOSTS.includes(target.hostname)) {
-            setMessage(
-              "This referral link points to an unapproved destination.",
-            );
-            return;
-          }
-          target.searchParams.set("ref", code);
-          const portal = result.opportunity
-            ? getPortal(result.opportunity)
-            : null;
-          setDestination(target.toString());
-          setMessage(
-            `Taking you to ${portal?.label || "your selected Career Lab opportunity"}…`,
-          );
-          timerRef.current = window.setTimeout(
-            () => window.location.replace(target.toString()),
-            1200,
-          );
-        })
-        .catch((error) => {
-          if (!active.current) return;
-          setMessage(
-            error.status === 404
-              ? "This referral link is invalid or expired."
-              : error.message,
-          );
-        });
-
-    // `active` tracks real mounting (survives StrictMode's dev double-invoke);
-    // `started` makes sure the click is counted only once per code.
-    active.current = true;
-    if (code && started.current !== code) {
-      started.current = code;
-      run();
+    const runKey = `${code}:${searchParams.get("to") || ""}`;
+    if (started.current === runKey) return;
+    started.current = runKey;
+    const referrals = readReferrals();
+    const index = referrals.findIndex(
+      (item) => item.code?.toLowerCase() === code?.toLowerCase(),
+    );
+    const referral = index >= 0 ? referrals[index] : null;
+    const portal = referral ? getPortal(referral.opportunity) : null;
+    const requestedDestination =
+      searchParams.get("to") || referral?.destination || portal?.url || "";
+    let target;
+    try {
+      target = new URL(requestedDestination);
+    } catch {
+      setMessage("This referral link is invalid or expired.");
+      return;
     }
-    return () => {
-      active.current = false;
-      window.clearTimeout(timerRef.current);
-    };
-  }, [code, trackReferralClick]);
+    if (
+      !["careerlabconsulting.com", "www.careerlabconsulting.com"].includes(
+        target.hostname,
+      )
+    ) {
+      setMessage("This referral link points to an unapproved destination.");
+      return;
+    }
+    target.searchParams.set("ref", code);
+    if (index >= 0) {
+      referrals[index] = {
+        ...referral,
+        clicks: (referral.clicks || 0) + 1,
+        lastClickedAt: new Date().toISOString(),
+      };
+      writeReferrals(referrals);
+    }
+    setDestination(target.toString());
+    setMessage(
+      `Taking you to ${portal?.label || "your selected Career Lab opportunity"}…`,
+    );
+    const timer = window.setTimeout(
+      () => window.location.replace(target.toString()),
+      1200,
+    );
+    return () => window.clearTimeout(timer);
+  }, [code, searchParams]);
 
   return (
     <main className="grid min-h-[65vh] place-items-center px-5 py-16 text-center text-slate-100">

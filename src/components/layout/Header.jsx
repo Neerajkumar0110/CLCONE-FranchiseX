@@ -17,13 +17,36 @@ import {
 } from "lucide-react";
 import logo from "../../assets/logo.png";
 import { NAV_LINKS, SITE } from "../../config/site";
-import { useAuth } from "../../store/hooks";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
-  const { user: currentUser, logout } = useAuth();
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(
+        sessionStorage.getItem("franchisex_current_user") || "null",
+      );
+    } catch {
+      return null;
+    }
+  });
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const syncUser = () => {
+      try {
+        setCurrentUser(
+          JSON.parse(
+            sessionStorage.getItem("franchisex_current_user") || "null",
+          ),
+        );
+      } catch {
+        setCurrentUser(null);
+      }
+    };
+    window.addEventListener("franchisex-auth-change", syncUser);
+    return () => window.removeEventListener("franchisex-auth-change", syncUser);
+  }, []);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -42,8 +65,10 @@ export default function Header({ query, onQueryChange }) {
   }, [accountMenuOpen]);
 
   const handleLogout = () => {
-    logout();
+    sessionStorage.removeItem("franchisex_current_user");
+    setCurrentUser(null);
     setAccountMenuOpen(false);
+    window.dispatchEvent(new CustomEvent("franchisex-auth-change"));
     navigate("/");
   };
 
