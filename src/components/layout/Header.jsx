@@ -3,7 +3,6 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Menu,
   X,
-  Search,
   Store,
   UserRound,
   ChevronDown,
@@ -18,6 +17,7 @@ import {
 import logo from "../../assets/logo.png";
 import { NAV_LINKS, SITE } from "../../config/site";
 import { useAuth } from "../../store/hooks";
+import SiteSearch from "../common/SiteSearch";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
   const { user: currentUser, logout } = useAuth();
@@ -45,19 +45,6 @@ export default function Header({ query, onQueryChange }) {
     logout();
     setAccountMenuOpen(false);
     navigate("/");
-  };
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-
-    const searchValue = query.trim();
-
-    if (!searchValue) return;
-
-    // Same search route used by the first hero card
-    navigate(`/franchise?search=${encodeURIComponent(searchValue)}`);
-
-    setOpen(false);
   };
 
   return (
@@ -100,35 +87,23 @@ export default function Header({ query, onQueryChange }) {
             to="/list-your-brand"
             onClick={() => setOpen(false)}
           >
-            List Your Brand
+            List Your Business
           </Link>
         </nav>
 
         <div className="hs">
-          <form className="header-search" onSubmit={handleSearch}>
-            <Search size={17} className="search-icon" />
-
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Search services, franchises..."
-              aria-label="Search services and franchises"
-            />
-
-            <button
-              type="submit"
-              className="header-search-btn"
-              aria-label="Search"
-            >
-              <Search size={16} />
-              <span>Search</span>
-            </button>
-          </form>
+          <SiteSearch
+            variant="header"
+            value={query}
+            onValueChange={onQueryChange}
+            onNavigate={() => setOpen(false)}
+            placeholder="Search services, franchises..."
+            ariaLabel="Search services and franchises"
+          />
 
           <Link className="btn header-franchise" to="/list-your-brand">
             <Store size={16} />
-            List Your Brand
+            List Your Business
           </Link>
 
           {currentUser ? (
@@ -220,9 +195,7 @@ export default function Header({ query, onQueryChange }) {
             <button
               className="btn header-login"
               type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("franchisex-open-login"))
-              }
+              onClick={() => navigate("/login")}
             >
               <UserRound size={16} /> Login
             </button>

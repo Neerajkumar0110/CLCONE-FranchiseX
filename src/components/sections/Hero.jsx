@@ -11,10 +11,10 @@ import {
   GraduationCap,
   BriefcaseBusiness,
   Globe2,
-  Search,
   BookOpen,
   Building2,
 } from "lucide-react";
+import SiteSearch from "../common/SiteSearch";
 const heroBubbles = Array.from({ length: 18 }, (_, index) => ({
   id: index,
   left: (index * 29 + 5) % 100,
@@ -243,26 +243,13 @@ export default function Hero() {
             </div>
             <h1>{slide.title}</h1>
             <p>{slide.description}</p>
-            <form
-              className="hero-franchise-search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const value = new FormData(event.currentTarget).get("search");
-                window.location.href = `/franchise?search=${encodeURIComponent(value || "")}`;
-              }}
-            >
-              <Search size={23} />
-              <input
-                name="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                aria-label="Search franchise, products or services"
-                placeholder="Search franchise, products or services..."
-              />
-              <button type="submit">
-                Search <ArrowRight size={18} />
-              </button>
-            </form>
+            <SiteSearch
+              variant="hero"
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              ariaLabel="Search franchise, products or services"
+              placeholder="Search franchise, products or services..."
+            />
             <div className="hero-franchise-links">
               <a href="https://www.careerlabconsulting.com/hirex">
                 <GraduationCap />

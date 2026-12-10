@@ -38,6 +38,7 @@ export default function TopBar() {
   const [submitting, setSubmitting] = useState(false);
   const {
     user: currentUser,
+    authReady,
     requestRegisterOtp,
     requestLoginOtp,
     verifyRegister,
@@ -94,6 +95,22 @@ export default function TopBar() {
     setAuthView(view);
     setLoginOpen(true);
   };
+  // Automatically show login when an unauthenticated
+  // visitor opens the website.
+  useEffect(() => {
+    if (!authReady) return;
+
+    if (currentUser) {
+      setLoginOpen(false);
+      return;
+    }
+
+    setNotice("");
+    resetOtpState();
+    setAuthView("login");
+    setAccountType("franchisee");
+    setLoginOpen(true);
+  }, [authReady, currentUser]);
 
   useEffect(() => {
     const openLoginModal = () => openAuth("login");
@@ -274,7 +291,9 @@ export default function TopBar() {
                           "U"}
                       </span>
                       <span className="top-account-user-meta">
-                        <strong>{currentUser.fullName || currentUser.email}</strong>
+                        <strong>
+                          {currentUser.fullName || currentUser.email}
+                        </strong>
                         <small>{currentUser.email}</small>
                       </span>
                     </div>

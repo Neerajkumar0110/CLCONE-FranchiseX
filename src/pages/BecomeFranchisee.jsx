@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import Stepper from "../components/forms/Stepper";
 import StepContact from "../components/forms/StepContact";
 import StepPreferences from "../components/forms/StepPreferences";
+import ApplicantTypeSelect from "../components/forms/ApplicantTypeSelect";
 import {
   errorText,
   useSubmitInvestorFormMutation,
@@ -21,7 +22,10 @@ const STEP_ONE_FIELDS = [
   "country",
   "pin",
 ];
+const SWITCH_DELAY_MS = 450;
+
 const INITIAL = {
+  applicantType: "", // required: "single" | "entity"
   firstName: "",
   lastName: "",
   email: "",
@@ -56,21 +60,41 @@ const INITIAL = {
 };
 
 export default function BecomeFranchisee() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [step, setStep] = useState(1);
-  const [data, setData] = useState(INITIAL);
+  // "Applying as an individual? Switch back" on List Your Business pre-selects Single.
+  const [data, setData] = useState(() => ({
+    ...INITIAL,
+    applicantType: location.state?.applicantType === "single" ? "single" : "",
+  }));
+  const [switching, setSwitching] = useState(false);
+  const switchTimer = useRef(null);
   const [done, setDone] = useState(false);
   const [submitInvestorForm] = useSubmitInvestorFormMutation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const onChange = (key, value) => setData((d) => ({ ...d, [key]: value }));
+
+  useEffect(() => () => window.clearTimeout(switchTimer.current), []);
+
+  const selectApplicantType = (type) => {
+    onChange("applicantType", type);
+    if (type !== "entity") return;
+    // Entity -> fade this form out, then open List Your Business.
+    setSwitching(true);
+    switchTimer.current = window.setTimeout(() => {
+      navigate("/list-your-brand", { state: { fromFranchisee: true } });
+    }, SWITCH_DELAY_MS);
+  };
   const go = (n) => {
     setStep(n);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const submit = async () => {
-    if (submitting) return;
+    if (submitting || data.applicantType !== "single") return;
     setSubmitting(true);
     setError("");
     try {
@@ -108,7 +132,7 @@ export default function BecomeFranchisee() {
         </div>
       </div>
 
-      <div className="formwrap">
+      <div className={`formwrap${switching ? " is-switching" : ""}`}>
         {done ? (
           <div className="fcard done-box">
             <div className="ic">
@@ -125,29 +149,38 @@ export default function BecomeFranchisee() {
           </div>
         ) : (
           <>
-            <Stepper current={step} />
-            {error && (
-              <p className="form-api-error" role="alert">
-                {error}
-              </p>
+            <ApplicantTypeSelect
+              value={data.applicantType}
+              onSelect={selectApplicantType}
+              switching={switching}
+            />
+            {data.applicantType === "single" && (
+              <div className="applicant-form-reveal">
+                <Stepper current={step} />
+                {error && (
+                  <p className="form-api-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <div className="fcard">
+                  {step === 1 ? (
+                    <StepContact
+                      data={data}
+                      onChange={onChange}
+                      onNext={() => go(2)}
+                    />
+                  ) : (
+                    <StepPreferences
+                      data={data}
+                      onChange={onChange}
+                      onBack={() => go(1)}
+                      onSubmit={submit}
+                      submitting={submitting}
+                    />
+                  )}
+                </div>
+              </div>
             )}
-            <div className="fcard">
-              {step === 1 ? (
-                <StepContact
-                  data={data}
-                  onChange={onChange}
-                  onNext={() => go(2)}
-                />
-              ) : (
-                <StepPreferences
-                  data={data}
-                  onChange={onChange}
-                  onBack={() => go(1)}
-                  onSubmit={submit}
-                  submitting={submitting}
-                />
-              )}
-            </div>
           </>
         )}
       </div>

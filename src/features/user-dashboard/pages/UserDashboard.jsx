@@ -52,10 +52,23 @@ import { useAuth, useReferrals, useSubmissions } from "../../../store/hooks";
 
 // ---------------------------------------------------------------- live data
 // Everything on the dashboard comes from the API (me/submissions + referrals).
-const DONE_STATUSES = ["Closed", "Completed", "Rejected", "Listed", "Approved", "Not Interested"];
+const DONE_STATUSES = [
+  "Closed",
+  "Completed",
+  "Rejected",
+  "Listed",
+  "Approved",
+  "Not Interested",
+];
 const shortDate = (value) =>
   value
-    ? new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+    ? new Date(value).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
     : "";
 
 /** Last 6 months: applications sent and people referred per month. */
@@ -64,12 +77,19 @@ function monthlyChart(applications, referrals) {
   const months = [];
   for (let i = 5; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, month: d.toLocaleString("en-IN", { month: "short" }), applications: 0, referrals: 0 });
+    months.push({
+      key: `${d.getFullYear()}-${d.getMonth()}`,
+      month: d.toLocaleString("en-IN", { month: "short" }),
+      applications: 0,
+      referrals: 0,
+    });
   }
   const bump = (value, field) => {
     if (!value) return;
     const d = new Date(value);
-    const row = months.find((m) => m.key === `${d.getFullYear()}-${d.getMonth()}`);
+    const row = months.find(
+      (m) => m.key === `${d.getFullYear()}-${d.getMonth()}`,
+    );
     if (row) row[field] += 1;
   };
   applications.forEach((a) => bump(a.createdAt, "applications"));
@@ -80,11 +100,29 @@ function monthlyChart(applications, referrals) {
 /** Newest first: applications sent, referrals made, account created. */
 function recentActivity(user, applications, referrals) {
   const items = [
-    ...applications.map((a) => ({ id: `a-${a.id}`, kind: "application", title: `Submitted: ${a.title}`, at: a.createdAt })),
-    ...referrals.map((r) => ({ id: `r-${r.id}`, kind: "referral", title: `Referred ${r.name}`, at: r.createdAt })),
+    ...applications.map((a) => ({
+      id: `a-${a.id}`,
+      kind: "application",
+      title: `Submitted: ${a.title}`,
+      at: a.createdAt,
+    })),
+    ...referrals.map((r) => ({
+      id: `r-${r.id}`,
+      kind: "referral",
+      title: `Referred ${r.name}`,
+      at: r.createdAt,
+    })),
   ];
-  if (user?.joinedAt) items.push({ id: "joined", kind: "account", title: "Created your account", at: user.joinedAt });
-  return items.filter((i) => i.at).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  if (user?.joinedAt)
+    items.push({
+      id: "joined",
+      kind: "account",
+      title: "Created your account",
+      at: user.joinedAt,
+    });
+  return items
+    .filter((i) => i.at)
+    .sort((x, y) => String(y.at).localeCompare(String(x.at)));
 }
 
 /** One notification per application (its current status) + a welcome note. */
@@ -93,14 +131,26 @@ function buildNotifications(user, applications) {
     id: `app-${a.id}-${a.status}`,
     type: "application",
     title: `${a.title}: ${a.status}`,
-    message: a.status === "New" ? "Received — our team will review it and get in touch." : `Status updated to ${a.status}.`,
+    message:
+      a.status === "New"
+        ? "Received — our team will review it and get in touch."
+        : `Status updated to ${a.status}.`,
     date: shortDate(a.createdAt),
     at: a.createdAt,
   }));
   if (user?.joinedAt) {
-    list.push({ id: "welcome", type: "welcome", title: "Welcome to Career Lab", message: "Track your enquiries, applications and referrals here.", date: shortDate(user.joinedAt), at: user.joinedAt });
+    list.push({
+      id: "welcome",
+      type: "welcome",
+      title: "Welcome to Career Lab",
+      message: "Track your enquiries, applications and referrals here.",
+      date: shortDate(user.joinedAt),
+      at: user.joinedAt,
+    });
   }
-  return list.sort((x, y) => String(y.at || "").localeCompare(String(x.at || "")));
+  return list.sort((x, y) =>
+    String(y.at || "").localeCompare(String(x.at || "")),
+  );
 }
 
 const READ_KEY = "franchisex_read_notifications";
@@ -211,10 +261,19 @@ function MetricCard({
   );
 }
 
-function Overview({ user, setSection, notifications, applications = [], referrals = [] }) {
+function Overview({
+  user,
+  setSection,
+  notifications,
+  applications = [],
+  referrals = [],
+}) {
   const firstName = user.fullName?.split(" ")[0] || "there";
   const chart = monthlyChart(applications, referrals);
-  const peak = Math.max(1, ...chart.map((d) => Math.max(d.applications, d.referrals)));
+  const peak = Math.max(
+    1,
+    ...chart.map((d) => Math.max(d.applications, d.referrals)),
+  );
   const activity = recentActivity(user, applications, referrals).slice(0, 4);
   return (
     <div className="space-y-6">
@@ -303,12 +362,16 @@ function Overview({ user, setSection, notifications, applications = [], referral
                   <div
                     title={`${d.referrals} referrals`}
                     className="w-3 rounded-t-md bg-gradient-to-t from-cyan-600 to-cyan-300/80 transition-all hover:brightness-125"
-                    style={{ height: `${Math.max(4, (d.referrals / peak) * 100)}%` }}
+                    style={{
+                      height: `${Math.max(4, (d.referrals / peak) * 100)}%`,
+                    }}
                   />
                   <div
                     title={`${d.applications} applications`}
                     className="w-3 rounded-t-md bg-gradient-to-t from-blue-700 to-blue-400 transition-all hover:brightness-125"
-                    style={{ height: `${Math.max(4, (d.applications / peak) * 100)}%` }}
+                    style={{
+                      height: `${Math.max(4, (d.applications / peak) * 100)}%`,
+                    }}
                   />
                 </div>
                 <span className="text-[10px] text-slate-500">{d.month}</span>
@@ -333,7 +396,8 @@ function Overview({ user, setSection, notifications, applications = [], referral
           <div className="mt-5 space-y-4">
             {activity.length === 0 && (
               <p className="text-sm text-slate-500">
-                No activity yet. Send an enquiry or refer someone to get started.
+                No activity yet. Send an enquiry or refer someone to get
+                started.
               </p>
             )}
             {activity.map((item) => (
@@ -351,7 +415,9 @@ function Overview({ user, setSection, notifications, applications = [], referral
                   <p className="text-sm font-medium text-slate-200">
                     {item.title}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">{shortDate(item.at)}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {shortDate(item.at)}
+                  </p>
                 </div>
               </div>
             ))}
@@ -921,9 +987,14 @@ function Profile({ user, onSave }) {
 
 function Analytics({ applications = [], referrals = [] }) {
   const chart = monthlyChart(applications, referrals);
-  const max = Math.max(1, ...chart.map((d) => Math.max(d.applications, d.referrals)));
+  const max = Math.max(
+    1,
+    ...chart.map((d) => Math.max(d.applications, d.referrals)),
+  );
   const visits = referrals.reduce((sum, r) => sum + (r.clicks || 0), 0);
-  const joined = referrals.filter((r) => ["Registered", "Converted"].includes(r.status)).length;
+  const joined = referrals.filter((r) =>
+    ["Registered", "Converted"].includes(r.status),
+  ).length;
   const range = `${chart[0].month} – ${chart[chart.length - 1].month} ${new Date().getFullYear()}`;
   return (
     <div className="space-y-5">
@@ -968,7 +1039,9 @@ function Analytics({ applications = [], referrals = [] }) {
               <div className="flex h-[88%] w-full items-end justify-center gap-1.5">
                 <div
                   className="w-[38%] rounded-t-lg bg-gradient-to-t from-cyan-700 to-cyan-300 transition hover:brightness-125"
-                  style={{ height: `${Math.max(2, (d.referrals / max) * 100)}%` }}
+                  style={{
+                    height: `${Math.max(2, (d.referrals / max) * 100)}%`,
+                  }}
                   title={`${d.referrals} referrals`}
                 />
                 <div
@@ -1171,7 +1244,7 @@ function Support({ user, applications = [] }) {
 export default function UserDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, updateProfile } = useAuth();
+  const { user, authReady, logout, updateProfile } = useAuth();
   const {
     applications,
     loading: applicationsLoading,
@@ -1202,7 +1275,11 @@ export default function UserDashboard() {
   }, [mobileSidebarOpen]);
   const [readSet, setReadSet] = useState(readIds);
   const notifications = useMemo(
-    () => buildNotifications(user, applications).map((n) => ({ ...n, unread: !readSet.has(n.id) })),
+    () =>
+      buildNotifications(user, applications).map((n) => ({
+        ...n,
+        unread: !readSet.has(n.id),
+      })),
     [user, applications, readSet],
   );
   // Notifications() calls setNotifications(list => list with unread:false)
@@ -1223,21 +1300,41 @@ export default function UserDashboard() {
     () => notifications.filter((n) => n.unread).length,
     [notifications],
   );
-  if (!user)
+  // Wait until Redux has finished checking the saved session.
+  if (!authReady) {
+    return (
+      <main className="min-h-screen grid place-items-center bg-[#071329] text-white">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-blue-400/20 border-t-blue-500" />
+          <p className="text-sm text-slate-300">Checking your session...</p>
+        </div>
+      </main>
+    );
+  }
+
+  // Show login option if no authenticated user exists.
+  if (!user) {
     return (
       <main className="min-h-[60vh] px-4 py-20 text-center text-white">
         <div className="mx-auto max-w-lg rounded-3xl border border-blue-200/10 bg-[#0b1932] p-8">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-500/15 text-blue-300">
             <LockKeyholeFallback />
           </span>
+
           <h1 className="mt-5 text-2xl font-bold">
             Please sign in to continue
           </h1>
+
           <p className="mt-2 text-sm text-slate-400">
-            Your user dashboard is available after you sign in to your account.
+            Your dashboard is available after you sign in.
           </p>
+
           <button
-            onClick={() => navigate("/", { state: { openLogin: true } })}
+            onClick={() =>
+              navigate("/", {
+                state: { openLogin: true },
+              })
+            }
             className="mt-6 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-500"
           >
             Go to sign in
@@ -1245,6 +1342,7 @@ export default function UserDashboard() {
         </div>
       </main>
     );
+  }
   const active = NAV_ITEMS.find((n) => n.id === section) || NAV_ITEMS[0];
   const content =
     section === "overview" ? (

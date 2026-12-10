@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -57,9 +57,11 @@ const REGIONS = [
   "West India",
   "Central India",
 ];
+const ENTITY_TYPES = ["Proprietor", "Private Limited", "Public Limited"];
 const CURRENT_YEAR = new Date().getFullYear();
 
 const INITIAL = {
+  entityType: "",
   brandName: "",
   legalName: "",
   primaryIndustry: "",
@@ -177,6 +179,9 @@ function StepHeader({ current }) {
 }
 
 export default function ListYourBrand() {
+  const location = useLocation();
+  // True when the visitor chose "Entity" on the Become a Franchisee page.
+  const fromFranchisee = Boolean(location.state?.fromFranchisee);
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [submitted, setSubmitted] = useState(false);
@@ -223,10 +228,12 @@ export default function ListYourBrand() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(errorText(err));
-      // Required fields (brandName, email, mobile) are on step 1.
+      // Required fields (entityType, brandName, email, mobile) are on step 1.
       if (
         err.errors &&
-        ["brandName", "email", "mobile"].some((k) => err.errors[k])
+        ["entityType", "brandName", "email", "mobile"].some(
+          (k) => err.errors[k],
+        )
       ) {
         setStep(1);
       }
@@ -258,7 +265,9 @@ export default function ListYourBrand() {
   }
 
   return (
-    <div className="brand-page">
+    <div
+      className={`brand-page${fromFranchisee ? " brand-page-switched" : ""}`}
+    >
       <div className="brand-page-head">
         <div className="wrap">
           <div className="brand-title-row">
@@ -284,6 +293,18 @@ export default function ListYourBrand() {
       </div>
 
       <div className="brand-form-wrap wrap">
+        {fromFranchisee && step === 1 && (
+          <p className="brand-switch-notice" role="status">
+            <Building2 size={16} />
+            <span>
+              You selected <strong>Entity</strong>, so we've opened the List
+              Your Business form.
+            </span>
+            <Link to="/become-a-franchisee" state={{ applicantType: "single" }}>
+              Applying as an individual? Switch back
+            </Link>
+          </p>
+        )}
         <StepHeader current={step} />
         <form className="brand-form-card" onSubmit={step === 3 ? submit : next}>
           {error && (
@@ -308,6 +329,16 @@ export default function ListYourBrand() {
               <section className="brand-form-section">
                 <h3>Brand Identity</h3>
                 <div className="brand-fields">
+                  <Field
+                    label="Entity Type"
+                    name="entityType"
+                    value={data.entityType}
+                    onChange={update}
+                    required
+                    options={ENTITY_TYPES}
+                    full
+                    hint="Select how your business is legally registered."
+                  />
                   <Field
                     label="Brand Name"
                     name="brandName"
