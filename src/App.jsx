@@ -26,6 +26,11 @@ import DocumentsVerification from "./features/franchise-crm/pages/DocumentsVerif
 import FeesEmi from "./features/franchise-crm/pages/FeesEmi";
 import ReferralTracking from "./features/franchise-crm/pages/ReferralTracking";
 import ReportsAnalytics from "./features/franchise-crm/pages/ReportsAnalytics";
+import Partners from "./features/franchise-crm/pages/Partners";
+import Earnings from "./features/franchise-crm/pages/Earnings";
+import Profile from "./features/franchise-crm/pages/Profile";
+import Settings from "./features/franchise-crm/pages/Settings";
+import AuditLog from "./features/franchise-crm/pages/AuditLog";
 
 function NotFound() {
   return (
@@ -83,11 +88,22 @@ export default function App() {
             <Route path="collaborator" element={<CollaboratorDashboard />} />
             <Route path="student-referral" element={<StudentReferral />} />
             <Route path="referral-form" element={<ReferralForm />} />
-            <Route path="candidate" element={<CandidateDetails />} />
+            <Route path="candidate" element={<Navigate to="/account/candidates" replace />} />
+            <Route path="candidate/:id" element={<CandidateDetails />} />
+            <Route path="candidates" element={<ReferralTracking />} />
+            <Route path="admissions" element={<ReferralTracking />} />
             <Route path="documents" element={<DocumentsVerification />} />
             <Route path="fees" element={<FeesEmi />} />
+            <Route path="fees/:id" element={<FeesEmi />} />
             <Route path="tracking" element={<ReferralTracking />} />
             <Route path="reports" element={<ReportsAnalytics />} />
+            <Route path="partners" element={<Navigate to="/account/partners/franchisee" replace />} />
+            <Route path="partners/:type" element={<Partners />} />
+            <Route path="earnings" element={<Earnings />} />
+            <Route path="payouts" element={<Earnings />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="audit" element={<AuditLog />} />
           </Route>
         </Route>
 

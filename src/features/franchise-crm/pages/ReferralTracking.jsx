@@ -1,96 +1,234 @@
-// Generated from the approved design (CLC Franchise & Referral, Phase 1 UI).
-// Sample data only — no API calls.
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import UserMenu from "../components/UserMenu";
+// Referral Tracking / Candidates / My Admissions — GET /candidates (scoped by role)
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useGetCandidateQuery, useGetCandidatesQuery, useGetStateDistrictsQuery, useGetStatesQuery } from "../../../store/api/crmApi";
+import { useAuth } from "../../../store/hooks";
+import { Badge, Empty, ErrorBox, Head, MoreLink, Page, Pager, PayBadge, day, num, query, useDownload, useToast } from "../kit";
+import { isAdminRole, roleOf } from "../roles";
 
-const ROWS0 = [{"type":"Franchisee","state":"MP","district":"Indore","div":"B2C","age":8,"stage":"Documents Pending","pay":"Payment Pending"},{"type":"Student","state":"MP","district":"Bhopal","div":"Training","age":1,"stage":"New Referral","pay":""},{"type":"Franchisor","state":"RJ","district":"Jaipur","div":"B2C","age":12,"stage":"Admitted","pay":"Payment Pending"},{"type":"Collaborator","state":"UP","district":"Lucknow","div":"B2C","age":5,"stage":"Verification Pending","pay":""},{"type":"Franchisee","state":"MP","district":"Indore","div":"B2C","age":68,"stage":"Admitted","pay":"Payment Pending"},{"type":"Student","state":"MP","district":"Bhopal","div":"B2C","age":20,"stage":"Admission in Progress","pay":"Payment Pending"}];
 const CHIP_ON = { background: "#0f766e", borderColor: "#0f766e", color: "#fff" };
+const FLOW = ["New Referral", "Under Review", "Documents Pending", "Verification Pending", "Approved", "Admission in Progress", "Admitted", "Payment Pending", "Payment Completed"];
+const TYPES = [["", "All referral types"], ["franchisor", "Franchisor"], ["franchisee", "Franchisee"], ["collaborator", "Collaborator"], ["student", "Student"], ["admin", "CLC team"]];
+// referrer / franchisee / franchisor come from "Referrals" links on the partner screens
+const FIELDS = ["q", "stage", "type", "state", "district", "division", "since", "sort", "referrer", "franchisee", "franchisor"];
+
+function Timeline({ id }) {
+  const { data: c, isFetching } = useGetCandidateQuery(id);
+  if (!c) return <section className="cr-cd" aria-busy="true"><div className="cr-ch"><h2>Timeline</h2><span>Loading…</span></div></section>;
+  const reached = new Set(c.timeline.map((t) => t.stage));
+  if (c.payStatus) reached.add("Payment Pending");
+  if (c.payStatus === "Payment Completed") reached.add("Payment Completed");
+  const nowStage = c.payStatus || c.stage;
+  const days = Math.max(0, Math.floor((Date.now() - new Date(c.stageAt).getTime()) / 86400000));
+  const at = (s) => c.timeline.filter((t) => t.stage === s).at(-1)?.at;
+  const stuck = c.stage !== "Admitted" && c.stage !== "Rejected" && days >= 7;
+  const events = c.timeline.slice(-3).reverse();
+  return (
+    <section className="cr-cd" aria-busy={isFetching}>
+      <div className="cr-ch">
+        <h2>Timeline · {c.name} <span className="cr-mask" style={{ fontWeight: 500, color: "#5b6b79", fontSize: "13px" }}>{c.code}</span></h2>
+        <MoreLink to={`/account/candidate/${c.id}`}>Open candidate →</MoreLink>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(10, minmax(96px, 1fr))", minWidth: "1000px" }}>
+          {FLOW.map((s, i) => {
+            const done = reached.has(s) && s !== nowStage;
+            const now = s === nowStage;
+            const circle = now
+              ? { background: "#fff", color: c.stage === "Documents Pending" ? "#b42318" : "#0f766e", border: `2px solid ${c.stage === "Documents Pending" ? "#b42318" : "#0f766e"}`, boxShadow: `0 0 0 4px ${c.stage === "Documents Pending" ? "#fdecea" : "#ccebe6"}` }
+              : done
+                ? { background: "#0f766e", color: "#fff" }
+                : { background: "#f1f5f9", border: "2px solid #cfd8e1", color: "#5b6b79" };
+            return (
+              <li key={s} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: done || now ? "#0f1e2b" : "#5b6b79" }}>
+                <i style={{ width: "28px", height: "28px", borderRadius: "50%", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 700, ...circle }}>{done ? "✓" : i + 1}</i>
+                {done || now ? <b style={now && c.stage === "Documents Pending" ? { color: "#b42318" } : undefined}>{s}</b> : s}
+                {(done || now) && <span style={{ color: "#5b6b79" }}>{now ? `Now · ${days} day${days === 1 ? "" : "s"}` : day(at(s))}</span>}
+              </li>
+            );
+          })}
+          <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: c.stage === "Rejected" ? "#b42318" : "#5b6b79" }}>
+            <i style={{ width: "28px", height: "28px", borderRadius: "50%", background: c.stage === "Rejected" ? "#b42318" : "#fff", color: c.stage === "Rejected" ? "#fff" : undefined, border: c.stage === "Rejected" ? 0 : "2px dashed #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: 700 }}>✕</i>
+            {c.stage === "Rejected" ? <b>Rejected</b> : "Rejected"}
+            <span>{c.stage === "Rejected" ? c.rejectReason : "(only if it fails)"}</span>
+          </li>
+        </ol>
+      </div>
+      <div className="cr-g3" style={{ marginTop: "16px", gap: "14px" }}>
+        {events.map((e, i) => (
+          <div key={i} style={{ padding: "12px", borderRadius: "10px", background: "#f8fafc" }}>
+            <b style={{ fontSize: "13px" }}>{day(e.at)} · {e.stage}</b>
+            <span className="cr-sm2">{[e.by, e.note].filter(Boolean).join(": ") || "—"}</span>
+          </div>
+        ))}
+        {stuck && (
+          <div style={{ padding: "12px", borderRadius: "10px", background: "#fdecea" }}>
+            <b style={{ fontSize: "13px", color: "#b42318" }}>Stuck {days} days</b>
+            <span className="cr-sm2" style={{ color: "#7a271a" }}>No change in “{c.stage}” for {days} days.</span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function ReferralTracking() {
-  const [f, setF] = useState({"type":"","state":"","district":"","div":"","since":"","chip":""});
-  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
-  const keep0 = (r) => (!f.type || r.type === f.type) && (!f.state || r.state === f.state) && (!f.district || r.district === f.district) && (!f.div || r.div === f.div) && (!f.since || r.age <= Number(f.since)) && (!f.chip || r.stage === f.chip || r.pay === f.chip);
+  const { pathname } = useLocation();
+  const admissions = pathname.endsWith("/admissions");
+  const compact = pathname.endsWith("/candidates") || admissions;
+  const { user } = useAuth();
+  const role = roleOf(user);
+  const [params, setParams] = useSearchParams();
+  const f = useMemo(() => Object.fromEntries(FIELDS.map((k) => [k, params.get(k) || ""])), [params]);
+  if (admissions && !f.stage) f.stage = "Admitted";
+  const page = Number(params.get("page")) || 1;
+  const setF = (patch) => {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k);
+    if (!("page" in patch)) next.delete("page");
+    setParams(next, { replace: true });
+  };
+  const [q, setQ] = useState(f.q);
+  useEffect(() => setQ(f.q), [f.q]);
+  useEffect(() => {
+    const t = setTimeout(() => q !== f.q && setF({ q }), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const { data: states } = useGetStatesQuery(undefined, { skip: !isAdminRole(role) });
+  const { data: districts } = useGetStateDistrictsQuery(f.state, { skip: !f.state });
+  const { data, error, isFetching, refetch } = useGetCandidatesQuery({ ...f, page, limit: 20 });
+  const [sel, setSel] = useState("");
+  const selected = sel && data?.items.some((c) => c.id === sel) ? sel : data?.items[0]?.id;
+  const toast = useToast();
+  const dl = useDownload(toast);
+  const counts = data?.counts || {};
+  const chips = [["", `All · ${num(counts.all || 0)}`], ...[...(data?.stages || []), ...(data?.payStatuses || [])].map((s) => [s, `${s} · ${num(counts[s] || 0)}`])];
+  const title = admissions ? "My Admissions" : compact ? (isAdminRole(role) || role === "franchisor" ? "Candidate Management" : role === "student" ? "Referral Status" : "My Candidates") : isAdminRole(role) || role === "franchisor" ? "Referral Tracking" : "My Referrals";
+  const stateOptions = isAdminRole(role) ? (states || []).map((s) => s.state) : [...new Set((data?.items || []).map((c) => c.state).filter(Boolean))];
+
   return (
-    <div className="cr-mn">
-    <header className="cr-tb">
-      <nav className="cr-bc" aria-label="Breadcrumb">Franchise &amp; Referral / <b>Referral Tracking</b></nav>
-      <div className="cr-srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b79" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><label htmlFor="s11" className="cr-sr">Search</label><input id="s11" placeholder="Candidate ID, name or referrer…" /></div>
-      <span className="cr-role">Super Admin · All India</span>
-      <UserMenu initials="NK" />
-    </header>
-    <main className="cr-pg">
-      <div className="cr-hrow">
-        <div><h1 className="cr-ttl">Referral Tracking</h1><p className="cr-sub">Every submitted candidate, who referred them and where they are now.</p></div>
-        <div className="cr-acts"><button type="button" className="cr-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"></path></svg>More filters</button><button type="button" className="cr-btn">Export CSV</button></div>
-      </div>
+    <Page crumb={title}>
+      <Head title={title} sub={admissions ? "Candidates who took admission." : compact ? "Every candidate you may see, with documents and payment status." : "Every submitted candidate, who referred them and where they are now."}>
+        <label htmlFor="tq" className="cr-sr">Search</label>
+        <input id="tq" className="cr-inp" style={{ minWidth: "220px" }} placeholder="Name, ID, email, district…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className="cr-btn" disabled={dl.busy} onClick={() => dl.run(`/candidates/export.csv${query(f)}`, "referrals.csv")}>{dl.busy ? "Exporting…" : "Export CSV"}</button>
+        <Link to="/account/referral-form" className="cr-btn cr-p">Refer a candidate</Link>
+      </Head>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }} aria-label="Filter by status">
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === ""} onClick={() => setF((x) => ({ ...x, chip: "" }))} style={f.chip === "" ? CHIP_ON : undefined}>All · 1,284</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "New Referral"} onClick={() => setF((x) => ({ ...x, chip: "New Referral" }))} style={f.chip === "New Referral" ? CHIP_ON : undefined}>New Referral · 112</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Under Review"} onClick={() => setF((x) => ({ ...x, chip: "Under Review" }))} style={f.chip === "Under Review" ? CHIP_ON : undefined}>Under Review · 96</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Documents Pending"} onClick={() => setF((x) => ({ ...x, chip: "Documents Pending" }))} style={f.chip === "Documents Pending" ? CHIP_ON : undefined}>Documents Pending · 52</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Verification Pending"} onClick={() => setF((x) => ({ ...x, chip: "Verification Pending" }))} style={f.chip === "Verification Pending" ? CHIP_ON : undefined}>Verification Pending · 64</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Approved"} onClick={() => setF((x) => ({ ...x, chip: "Approved" }))} style={f.chip === "Approved" ? CHIP_ON : undefined}>Approved · 178</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Admission in Progress"} onClick={() => setF((x) => ({ ...x, chip: "Admission in Progress" }))} style={f.chip === "Admission in Progress" ? CHIP_ON : undefined}>Admission in Progress · 61</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Admitted"} onClick={() => setF((x) => ({ ...x, chip: "Admitted" }))} style={f.chip === "Admitted" ? CHIP_ON : undefined}>Admitted · 418</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Payment Pending"} onClick={() => setF((x) => ({ ...x, chip: "Payment Pending" }))} style={f.chip === "Payment Pending" ? CHIP_ON : undefined}>Payment Pending · 94</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Payment Completed"} onClick={() => setF((x) => ({ ...x, chip: "Payment Completed" }))} style={f.chip === "Payment Completed" ? CHIP_ON : undefined}>Payment Completed · 136</button>
-        <button type="button" className="cr-btn cr-sm" aria-pressed={f.chip === "Rejected"} onClick={() => setF((x) => ({ ...x, chip: "Rejected" }))} style={f.chip === "Rejected" ? CHIP_ON : undefined}>Rejected · 73</button>
-      </div>
-
+      {!admissions && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }} aria-label="Filter by status">
+          {chips.map(([v, label]) => (
+            <button key={v || "all"} type="button" className="cr-btn cr-sm" aria-pressed={f.stage === v} onClick={() => setF({ stage: v })} style={f.stage === v ? CHIP_ON : undefined}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
-        <label htmlFor="t1" className="cr-sr">Referral type</label><select id="t1" className="cr-sel" value={f.type} onChange={set("type")}><option value="">All referral types</option><option value="Franchisor">Franchisor</option><option value="Franchisee">Franchisee</option><option value="Collaborator">Collaborator</option><option value="Student">Student</option></select>
-        <label htmlFor="t2" className="cr-sr">State</label><select id="t2" className="cr-sel" value={f.state} onChange={set("state")}><option value="">All states</option><option value="MP">Madhya Pradesh</option><option value="RJ">Rajasthan</option><option value="UP">Uttar Pradesh</option><option value="BR">Bihar</option><option value="MH">Maharashtra</option></select>
-        <label htmlFor="t3" className="cr-sr">District</label><select id="t3" className="cr-sel" value={f.district} onChange={set("district")}><option value="">All districts</option><option value="Indore">Indore</option><option value="Bhopal">Bhopal</option><option value="Jaipur">Jaipur</option><option value="Lucknow">Lucknow</option></select>
-        <label htmlFor="t4" className="cr-sr">Division</label><select id="t4" className="cr-sel" value={f.div} onChange={set("div")}><option value="">B2C Internship + Training</option><option value="B2C">B2C Internship</option><option value="Training">Training</option></select>
-        <label htmlFor="t5" className="cr-sr">Submitted</label><select id="t5" className="cr-sel" value={f.since} onChange={set("since")}><option value="">All time</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select>
+        {(isAdminRole(role) || role === "franchisor") && (
+          <>
+            <label htmlFor="t1" className="cr-sr">Referral type</label>
+            <select id="t1" className="cr-sel" value={f.type} onChange={(e) => setF({ type: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </>
+        )}
+        <label htmlFor="t2" className="cr-sr">State</label>
+        <select id="t2" className="cr-sel" value={f.state} onChange={(e) => setF({ state: e.target.value, district: "" })}>
+          <option value="">All states</option>
+          {[...new Set([...stateOptions, f.state].filter(Boolean))].map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <label htmlFor="t3" className="cr-sr">District</label>
+        <select id="t3" className="cr-sel" value={f.district} onChange={(e) => setF({ district: e.target.value })} disabled={!f.state}>
+          <option value="">{f.state ? "All districts" : "Pick a state first"}</option>
+          {(districts || []).map((d) => <option key={d}>{d}</option>)}
+        </select>
+        <label htmlFor="t4" className="cr-sr">Division</label>
+        <select id="t4" className="cr-sel" value={f.division} onChange={(e) => setF({ division: e.target.value })}>
+          <option value="">B2C Internship + Training</option>
+          <option value="B2C Internship">B2C Internship</option>
+          <option value="Training">Training</option>
+        </select>
+        <label htmlFor="t5" className="cr-sr">Submitted</label>
+        <select id="t5" className="cr-sel" value={f.since} onChange={(e) => setF({ since: e.target.value })}>
+          <option value="">All time</option>
+          <option value="30">Last 30 days</option>
+          <option value="7">Last 7 days</option>
+        </select>
+        <label htmlFor="t6" className="cr-sr">Sort</label>
+        <select id="t6" className="cr-sel" value={f.sort} onChange={(e) => setF({ sort: e.target.value })}>
+          <option value="">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="name">Name A–Z</option>
+        </select>
       </div>
 
-      <section className="cr-cd" style={{ padding: "0", overflow: "hidden" }}>
-        <div className="cr-tw" style={{ border: "0", borderRadius: "0" }}>
-          <table className="cr-tbl" style={{ minWidth: "1700px" }}>
-            <thead><tr>
-              <th scope="col" style={{ width: "7%" }}>Candidate ID</th><th scope="col" style={{ width: "8%" }}>Candidate</th><th scope="col" style={{ width: "8%" }}>Referred by</th><th scope="col" style={{ width: "6%" }}>Type</th><th scope="col" style={{ width: "8%" }}>Franchisor</th><th scope="col" style={{ width: "8%" }}>Franchisee</th><th scope="col" style={{ width: "7%" }}>Collaborator</th><th scope="col" style={{ width: "7%" }}>Student referrer</th><th scope="col" style={{ width: "6%" }}>State</th><th scope="col" style={{ width: "5%" }}>District</th><th scope="col" style={{ width: "6%" }}>Division</th><th scope="col" style={{ width: "8%" }}>Program</th><th scope="col" style={{ width: "5%" }}>Submitted</th><th scope="col" style={{ width: "6%" }}>Admission</th><th scope="col" style={{ width: "5%" }}>Payment</th>
-            </tr></thead>
-            <tbody>
-              <tr hidden={!keep0(ROWS0[0])}><td className="cr-mask" style={{ background: "#f3fbf8" }}>CLC-R-24517</td><td style={{ background: "#f3fbf8" }}><b>Ananya Mishra</b></td><td style={{ background: "#f3fbf8" }}>Vijay Nagar Franchise</td><td style={{ background: "#f3fbf8" }}>Franchisee</td><td style={{ background: "#f3fbf8" }}>Malwa EduVentures</td><td style={{ background: "#f3fbf8" }}>Vijay Nagar</td><td style={{ background: "#f3fbf8" }}>—</td><td style={{ background: "#f3fbf8" }}>—</td><td style={{ background: "#f3fbf8" }}>MP</td><td style={{ background: "#f3fbf8" }}>Indore</td><td style={{ background: "#f3fbf8" }}>B2C</td><td style={{ background: "#f3fbf8" }}>Data Science &amp; AI · 12m</td><td style={{ background: "#f3fbf8" }}>2 Dec</td><td style={{ background: "#f3fbf8" }}><span className="cr-bdg cr-s-doc">Docs Pending</span></td><td style={{ background: "#f3fbf8" }}><span className="cr-bdg cr-s-rev">Pending</span></td></tr>
-              <tr hidden={!keep0(ROWS0[1])}><td className="cr-mask">CLC-R-24516</td><td><b>Rohit Yadav</b></td><td>Priya Sharma</td><td>Student</td><td>Bhoj Skills</td><td>—</td><td>—</td><td>Priya Sharma</td><td>MP</td><td>Bhopal</td><td>Training</td><td>Python with AI · 6m</td><td>9 Dec</td><td><span className="cr-bdg cr-s-new">New</span></td><td><span className="cr-bdg cr-s-gr">—</span></td></tr>
-              <tr hidden={!keep0(ROWS0[2])}><td className="cr-mask">CLC-R-24512</td><td><b>Mehak Jain</b></td><td>Pink City Skills LLP</td><td>Franchisor</td><td>Pink City Skills</td><td>—</td><td>—</td><td>—</td><td>RJ</td><td>Jaipur</td><td>B2C</td><td>Gen AI &amp; LLMs · 12m</td><td>28 Nov</td><td><span className="cr-bdg cr-s-ok">Admitted</span></td><td><span className="cr-bdg cr-s-pro">EMI 1/18</span></td></tr>
-              <tr hidden={!keep0(ROWS0[3])}><td className="cr-mask">CLC-R-24509</td><td><b>Saurabh Tiwari</b></td><td>TechMentor Studio</td><td>Collaborator</td><td>Awadh Learning</td><td>—</td><td>TechMentor</td><td>—</td><td>UP</td><td>Lucknow</td><td>B2C</td><td>Data Analytics · 12m</td><td>5 Dec</td><td><span className="cr-bdg cr-s-rev">Verification</span></td><td><span className="cr-bdg cr-s-gr">—</span></td></tr>
-              <tr hidden={!keep0(ROWS0[4])}><td className="cr-mask">CLC-R-24501</td><td><b>Pooja Chouhan</b></td><td>Vijay Nagar Franchise</td><td>Franchisee</td><td>Malwa EduVentures</td><td>Vijay Nagar</td><td>—</td><td>—</td><td>MP</td><td>Indore</td><td>B2C</td><td>Gen AI &amp; LLMs · 12m</td><td>3 Oct</td><td><span className="cr-bdg cr-s-ok">Admitted</span></td><td><span className="cr-bdg cr-s-pro">EMI 2/24</span></td></tr>
-              <tr hidden={!keep0(ROWS0[5])}><td className="cr-mask">CLC-R-24493</td><td><b>Sakshi Dubey</b></td><td>Priya Sharma</td><td>Student</td><td>Bhoj Skills</td><td>—</td><td>—</td><td>Priya Sharma</td><td>MP</td><td>Bhopal</td><td>B2C</td><td>Gen AI &amp; LLMs · 12m</td><td>20 Nov</td><td><span className="cr-bdg cr-s-pro">In progress</span></td><td><span className="cr-bdg cr-s-rev">Pending</span></td></tr>
-              {!ROWS0.some(keep0) && <tr><td colSpan={15} style={{ padding: "22px 12px", textAlign: "center", color: "#5b6b79" }}>No records match these filters.</td></tr>}
-            </tbody>
-          </table>
+      <ErrorBox error={error} onRetry={refetch} />
+      <section className="cr-cd" style={{ padding: 0, overflow: "hidden" }}>
+        <div className="cr-tw" style={{ border: 0, borderRadius: 0 }}>
+          {compact ? (
+            <table className="cr-tbl" aria-busy={isFetching}>
+              <thead><tr><th scope="col" style={{ width: "13%" }}>Candidate ID</th><th scope="col" style={{ width: "20%" }}>Candidate</th><th scope="col" style={{ width: "20%" }}>Program</th><th scope="col" style={{ width: "12%" }}>Division</th><th scope="col" style={{ width: "13%" }}>Documents</th><th scope="col" style={{ width: "11%" }}>Status</th><th scope="col" style={{ width: "11%" }}>Payment</th></tr></thead>
+              <tbody>
+                {data?.items.map((c) => {
+                  const docs = ["aadhaarFront", "aadhaarBack", "pan"].filter((k) => ["Uploaded", "Verified"].includes(c.docs[k].status)).length;
+                  return (
+                    <tr key={c.id}>
+                      <td className="cr-mask">{c.code}</td>
+                      <td><Link to={`/account/candidate/${c.id}`}><b>{c.name}</b></Link><span className="cr-sm2">{c.referrer.name} · {day(c.createdAt)}</span></td>
+                      <td>{c.technology} · {c.durationMonths} mo</td>
+                      <td>{c.division}</td>
+                      <td>{docs}/3 uploaded</td>
+                      <td><Badge>{c.stage}</Badge></td>
+                      <td><PayBadge c={c} /></td>
+                    </tr>
+                  );
+                })}
+                {data && !data.items.length && <Empty cols={7}>No records match these filters.</Empty>}
+                {!data && !error && <Empty cols={7}>Loading…</Empty>}
+              </tbody>
+            </table>
+          ) : (
+            <table className="cr-tbl" style={{ minWidth: "1700px" }} aria-busy={isFetching}>
+              <thead><tr>
+                <th scope="col" style={{ width: "7%" }}>Candidate ID</th><th scope="col" style={{ width: "8%" }}>Candidate</th><th scope="col" style={{ width: "8%" }}>Referred by</th><th scope="col" style={{ width: "6%" }}>Type</th><th scope="col" style={{ width: "8%" }}>Franchisor</th><th scope="col" style={{ width: "8%" }}>Franchisee</th><th scope="col" style={{ width: "7%" }}>Collaborator</th><th scope="col" style={{ width: "7%" }}>Student referrer</th><th scope="col" style={{ width: "6%" }}>State</th><th scope="col" style={{ width: "6%" }}>District</th><th scope="col" style={{ width: "6%" }}>Division</th><th scope="col" style={{ width: "9%" }}>Program</th><th scope="col" style={{ width: "5%" }}>Submitted</th><th scope="col" style={{ width: "5%" }}>Status</th><th scope="col" style={{ width: "4%" }}>Payment</th>
+              </tr></thead>
+              <tbody>
+                {data?.items.map((c) => {
+                  const s = c.id === selected ? { background: "#f3fbf8" } : undefined;
+                  return (
+                    <tr key={c.id} onClick={() => setSel(c.id)} style={{ cursor: "pointer" }}>
+                      <td className="cr-mask" style={s}>{c.code}</td>
+                      <td style={s}><Link to={`/account/candidate/${c.id}`} onClick={(e) => e.stopPropagation()}><b>{c.name}</b></Link></td>
+                      <td style={s}>{c.referrer.name}</td>
+                      <td style={{ ...s, textTransform: "capitalize" }}>{c.referrer.type === "admin" ? "CLC team" : c.referrer.type}</td>
+                      <td style={s}>{c.franchisor || "—"}</td>
+                      <td style={s}>{c.franchisee || "—"}</td>
+                      <td style={s}>{c.collaborator || "—"}</td>
+                      <td style={s}>{c.student || "—"}</td>
+                      <td style={s}>{c.state || "—"}</td>
+                      <td style={s}>{c.district || "—"}</td>
+                      <td style={s}>{c.division === "Training" ? "Training" : "B2C"}</td>
+                      <td style={s}>{c.technology} · {c.durationMonths}m</td>
+                      <td style={s}>{day(c.createdAt)}</td>
+                      <td style={s}><Badge>{c.stage}</Badge></td>
+                      <td style={s}><PayBadge c={c} /></td>
+                    </tr>
+                  );
+                })}
+                {data && !data.items.length && <Empty cols={15}>No records match these filters.</Empty>}
+                {!data && !error && <Empty cols={15}>Loading…</Empty>}
+              </tbody>
+            </table>
+          )}
         </div>
-        <div className="cr-pgn" style={{ padding: "0 16px 14px" }}><span>Showing 1–6 of 1,284 · scroll sideways for all columns</span><div style={{ display: "flex", gap: "6px" }}><button type="button" className="cr-pgb" aria-label="Previous page">‹</button><button type="button" className="cr-pgb cr-on" aria-current="page">1</button><button type="button" className="cr-pgb">2</button><button type="button" className="cr-pgb">3</button><button type="button" className="cr-pgb" aria-label="Next page">›</button></div></div>
+        {data && (
+          <div style={{ padding: "0 16px 14px" }}>
+            <Pager page={data.page} limit={data.limit} total={data.total} onPage={(p) => setF({ page: String(p) })} note={compact ? undefined : "scroll sideways for all columns"} />
+          </div>
+        )}
       </section>
-
-      <section className="cr-cd">
-        <div className="cr-ch"><h2>Timeline · Ananya Mishra <span className="cr-mask" style={{ fontWeight: "500", color: "#5b6b79", fontSize: "13px" }}>CLC-R-24517</span></h2><Link to="/account/candidate" style={{ fontSize: "12.5px", fontWeight: "700" }}>Open candidate →</Link></div>
-        <div style={{ overflowX: "auto" }}>
-          <ol style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(10, minmax(96px, 1fr))", minWidth: "1000px" }}>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", position: "relative" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#0f766e", color: "#fff", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>✓</i><b>New Referral</b><span style={{ color: "#5b6b79" }}>2 Dec</span></li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#0f766e", color: "#fff", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>✓</i><b>Under Review</b><span style={{ color: "#5b6b79" }}>3 Dec</span></li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#fff", color: "#b42318", border: "2px solid #b42318", boxShadow: "0 0 0 4px #fdecea", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>3</i><b style={{ color: "#b42318" }}>Documents Pending</b><span style={{ color: "#5b6b79" }}>Now · 7 days</span></li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>4</i>Verification Pending</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>5</i>Approved</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>6</i>Admission in Progress</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>7</i>Admitted</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>8</i>Payment Pending</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#f1f5f9", border: "2px solid #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>9</i>Payment Completed</li>
-            <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center", fontSize: "11.5px", color: "#5b6b79" }}><i style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#fff", border: "2px dashed #cfd8e1", display: "grid", placeItems: "center", fontStyle: "normal", fontWeight: "700" }}>✕</i>Rejected<span>(only if it fails)</span></li>
-          </ol>
-          <div style={{ height: "4px", borderRadius: "2px", background: "linear-gradient(90deg,#0f766e 0 22%,#e2e8f0 22% 100%)", margin: "12px 0 0", minWidth: "1000px" }}></div>
-        </div>
-        <div className="cr-g3" style={{ marginTop: "16px", gap: "14px" }}>
-          <div style={{ padding: "12px", borderRadius: "10px", background: "#f8fafc" }}><b style={{ fontSize: "13px" }}>3 Dec · Under Review</b><span className="cr-sm2">Ritu Saxena: profile fine, waiting for Aadhaar back.</span></div>
-          <div style={{ padding: "12px", borderRadius: "10px", background: "#f8fafc" }}><b style={{ fontSize: "13px" }}>5 Dec · Reminder sent</b><span className="cr-sm2">WhatsApp + email to candidate and franchisee.</span></div>
-          <div style={{ padding: "12px", borderRadius: "10px", background: "#fdecea" }}><b style={{ fontSize: "13px", color: "#b42318" }}>Stuck 7 days</b><span className="cr-sm2" style={{ color: "#7a271a" }}>Escalates to franchisor after 10 days.</span></div>
-        </div>
-      </section>
-    </main>
-  </div>
+      {!compact && selected && <Timeline id={selected} />}
+      {toast.node}
+    </Page>
   );
 }

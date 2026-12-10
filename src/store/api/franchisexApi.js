@@ -1,84 +1,92 @@
-// ALL FranchiseX backend APIs live in this one file (RTK Query).
+// ALL FranchiseX backend APIs live here (RTK Query). The Franchise & Referral
+// CRM endpoints are added in ./crmApi.js (injectEndpoints) on top of this one.
 //
 // Base URL comes from .env:  VITE_API_BASE_URL=http://localhost:8888
 // Restart `npm run dev` after changing it. The APIs are in the clccrm backend
-// (/api/franchisex-public), not in this repo.
+// (/api/franchisex-public), not in this repo. Full list: backend/docs/franchisex-api.md.
 //
 // Every response has the shape { success, result, message } and, for form errors,
 // { errors: { fieldName: "what is wrong" } }. The baseQuery below unwraps `result`,
 // so every hook's `data` is the `result` itself.
-//
 // Errors always look like { status, message, errors } — pass one to errorText().
 //
-// Why RTK Query: responses are cached and shared between components, the same
-// request is never sent twice at once, and lists refresh automatically after a
-// change (tags), so pages load fast and stay in sync.
-//
-// Not included: the CRM routes (/api/franchisex/*). They need the secret CRM key
-// and are meant for the CRM server, never for the browser.
+// Auth: the access token (15 min) is sent as a Bearer header and kept in memory
+// only. The refresh token is an HttpOnly cookie, so every request is sent with
+// credentials. A 401 triggers ONE refresh (shared by all requests waiting at that
+// moment) and the request is retried; if the refresh fails the user is signed out.
 
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import { loggedOut } from "../slices/authSlice";
+import { credentialsReceived, loggedOut } from "../slices/authSlice";
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
-const PUBLIC_PREFIX = "/api/franchisex-public";
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+export const PUBLIC_PREFIX = "/api/franchisex-public";
+export const API_ROOT = `${BASE_URL}${PUBLIC_PREFIX}`;
 
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: `${BASE_URL}${PUBLIC_PREFIX}`,
+  baseUrl: API_ROOT,
+  credentials: "include",
   prepareHeaders: (headers, { getState }) => {
-    // Always send the token when signed in: protected routes need it, and form
-    // routes use it to link a submission to the user's account.
     const token = getState().auth.token;
     if (token) headers.set("Authorization", `Bearer ${token}`);
     return headers;
   },
 });
 
-const baseQuery = async (args, api, extraOptions) => {
-  const response = await rawBaseQuery(args, api, extraOptions);
-  const status = response.meta?.response?.status ?? 0;
+// One refresh at a time; every 401 waiting meanwhile reuses its result.
+let refreshing = null;
+export function refreshSession(api) {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const r = await rawBaseQuery({ url: "/auth/refresh", method: "POST" }, api, {});
+      const result = r.data?.success ? r.data.result : null;
+      if (result) api.dispatch(credentialsReceived(result));
+      return result;
+    })().finally(() => {
+      setTimeout(() => {
+        refreshing = null;
+      }, 0);
+    });
+  }
+  return refreshing;
+}
 
-  if (response.error) {
-    const { error } = response;
-    if (error.status === "FETCH_ERROR") {
-      return {
-        error: {
-          status: 0,
-          message:
-            "Cannot reach the server. Please check that the backend is running and try again.",
-          errors: null,
-        },
-      };
+const toError = (response, status) => {
+  const { error } = response;
+  if (error.status === "FETCH_ERROR") {
+    return { status: 0, message: "Cannot reach the server. Please check your internet connection and try again.", errors: null };
+  }
+  const payload = typeof error.data === "object" ? error.data : null;
+  return {
+    status,
+    message:
+      payload?.message ||
+      (status === 429 ? "Too many requests. Please wait a few minutes and try again." : `Request failed (${status || error.status}).`),
+    errors: payload?.errors || null,
+  };
+};
+
+const baseQuery = async (args, api, extraOptions) => {
+  let response = await rawBaseQuery(args, api, extraOptions);
+  let status = response.meta?.response?.status ?? 0;
+  const url = typeof args === "string" ? args : args.url;
+  const isAuthCall = url.startsWith("/auth/");
+
+  // expired access token → refresh once, then retry the same request
+  if (response.error && status === 401 && !isAuthCall && api.getState().auth.token) {
+    const renewed = await refreshSession(api);
+    if (renewed) {
+      response = await rawBaseQuery(args, api, extraOptions);
+      status = response.meta?.response?.status ?? 0;
+    } else {
+      // deferred so this request still returns its own error first
+      setTimeout(() => api.dispatch(loggedOut({ notice: "Your session has ended. Please sign in again." })), 0);
     }
-    // A 401 means the token is missing or expired: sign out everywhere.
-    // Deferred so this request still returns its own error first (signing out
-    // clears the API cache, which would otherwise abort it with "reset").
-    if (status === 401 && api.getState().auth.token) {
-      setTimeout(() => api.dispatch(loggedOut()), 0);
-    }
-    const payload = typeof error.data === "object" ? error.data : null;
-    return {
-      error: {
-        status,
-        message:
-          payload?.message ||
-          (status === 429
-            ? "Too many requests. Please wait a few minutes and try again."
-            : `Request failed (${status || error.status}).`),
-        errors: payload?.errors || null,
-      },
-    };
   }
 
+  if (response.error) return { error: toError(response, status) };
   const payload = response.data;
   if (!payload || payload.success === false) {
-    return {
-      error: {
-        status,
-        message: payload?.message || "Something went wrong.",
-        errors: payload?.errors || null,
-      },
-    };
+    return { error: { status, message: payload?.message || "Something went wrong.", errors: payload?.errors || null } };
   }
   return { data: payload.result, meta: response.meta };
 };
@@ -86,18 +94,19 @@ const baseQuery = async (args, api, extraOptions) => {
 export const franchisexApi = createApi({
   reducerPath: "franchisexApi",
   baseQuery,
-  tagTypes: ["Me", "Submissions", "Referrals"],
-  keepUnusedDataFor: 300, // keep cached data 5 minutes after the last user leaves
+  tagTypes: [
+    "Me", "Submissions", "Referrals", "Session", "Dashboard", "Candidates", "Candidate", "Drafts", "Docs", "Fees", "Earnings",
+    "Districts", "Partners", "Reports", "Notifications", "Settings", "Audit",
+  ],
+  keepUnusedDataFor: 120,
   endpoints: (build) => ({
     // ------------------------------------------------------------ health
-    // GET /ping
     ping: build.query({ query: () => "/ping" }),
-
     // GET /pincode/:code -> { pincode, city, district, state }   (India Post directory)
     lookupPincode: build.query({ query: (code) => `/pincode/${code}` }),
 
     // ------------------------------------------------------------ auth (email OTP, no passwords)
-    // POST /auth/register/send-otp -> { sent, email, expiresInSeconds, resendAfterSeconds, devOtp? }
+    // POST /auth/register/send-otp -> { sent, email, expiresInSeconds, resendAfterSeconds }
     sendRegisterOtp: build.mutation({
       query: ({ fullName, email, phone, accountType, pincode, location }) => ({
         url: "/auth/register/send-otp",
@@ -105,164 +114,67 @@ export const franchisexApi = createApi({
         body: { fullName, email, phone, accountType, pincode, location },
       }),
     }),
-    // POST /auth/register/verify-otp -> { token, user }   (authSlice stores the session)
+    // POST /auth/register/verify-otp -> { accessToken, expiresIn, user } + refresh cookie
     verifyRegisterOtp: build.mutation({
-      query: ({ email, otp }) => ({
-        url: "/auth/register/verify-otp",
-        method: "POST",
-        body: { email, otp },
-      }),
+      query: ({ email, otp }) => ({ url: "/auth/register/verify-otp", method: "POST", body: { email, otp } }),
     }),
     // POST /auth/login/send-otp   (identity = email or username)
     sendLoginOtp: build.mutation({
-      query: ({ identity, accountType }) => ({
-        url: "/auth/login/send-otp",
-        method: "POST",
-        body: { identity, accountType },
-      }),
+      query: ({ identity, accountType }) => ({ url: "/auth/login/send-otp", method: "POST", body: { identity, accountType } }),
     }),
-    // POST /auth/login/verify-otp -> { token, user }   (authSlice stores the session)
+    // POST /auth/login/verify-otp -> { accessToken, expiresIn, user } + refresh cookie
     verifyLoginOtp: build.mutation({
-      query: ({ identity, otp }) => ({
-        url: "/auth/login/verify-otp",
-        method: "POST",
-        body: { identity, otp },
-      }),
+      query: ({ identity, otp }) => ({ url: "/auth/login/verify-otp", method: "POST", body: { identity, otp } }),
     }),
+    // POST /auth/logout — ends this browser's session and clears the cookie
+    logout: build.mutation({ query: () => ({ url: "/auth/logout", method: "POST" }) }),
+    // POST /auth/logout-all — ends every session of the user
+    logoutAll: build.mutation({ query: () => ({ url: "/auth/logout-all", method: "POST" }) }),
 
     // ------------------------------------------------------------ profile
-    // GET /me
     getMe: build.query({ query: () => "/me", providesTags: ["Me"] }),
-    // PATCH /me  (only fullName, phone, location, bio are accepted)
+    // PATCH /me  (fullName, phone, location, bio, pincode + partner fields)
     updateMe: build.mutation({
-      query: ({ fullName, phone, location, bio }) => ({
-        url: "/me",
-        method: "PATCH",
-        body: { fullName, phone, location, bio },
-      }),
-      invalidatesTags: ["Me"],
+      query: (body) => ({ url: "/me", method: "PATCH", body }),
+      invalidatesTags: ["Me", "Dashboard"],
     }),
-    // GET /me/submissions -> { investor: [], brand: [], consultation: [] }
-    getMySubmissions: build.query({
-      query: () => "/me/submissions",
-      providesTags: ["Submissions"],
-    }),
+    getMySubmissions: build.query({ query: () => "/me/submissions", providesTags: ["Submissions"] }),
+    getMyReferralLink: build.query({ query: () => "/me/referral-link" }),
 
     // ------------------------------------------------------------ forms (login optional)
-    // POST /forms/investor   (required: firstName, email, mobile)
     submitInvestorForm: build.mutation({
       query: (data) => ({ url: "/forms/investor", method: "POST", body: data }),
       invalidatesTags: ["Submissions"],
     }),
-    // POST /forms/brand   (required: brandName, email, mobile)
     submitBrandForm: build.mutation({
       query: (data) => ({ url: "/forms/brand", method: "POST", body: data }),
       invalidatesTags: ["Submissions"],
     }),
-    // POST /forms/consultation   (required: name, email, phone)
     submitConsultationForm: build.mutation({
-      query: (data) => ({
-        url: "/forms/consultation",
-        method: "POST",
-        body: data,
-      }),
+      query: (data) => ({ url: "/forms/consultation", method: "POST", body: data }),
       invalidatesTags: ["Submissions"],
     }),
 
-    // ------------------------------------------------------------ referrals (login required)
-    // GET /referrals
+    // ------------------------------------------------------------ referral links (login required)
     getReferrals: build.query({
       query: () => "/referrals",
       transformResponse: (items) => (Array.isArray(items) ? items : []),
       providesTags: ["Referrals"],
     }),
-    // POST /referrals -> new referral, added to the top of the cached list
     createReferral: build.mutation({
-      query: ({ name, email, phone, audience, opportunity, notes }) => ({
-        url: "/referrals",
-        method: "POST",
-        body: { name, email, phone, audience, opportunity, notes },
-      }),
-      async onQueryStarted(_args, { dispatch, queryFulfilled }) {
-        try {
-          const { data: record } = await queryFulfilled;
-          dispatch(
-            franchisexApi.util.updateQueryData(
-              "getReferrals",
-              undefined,
-              (draft) => {
-                draft.unshift(record);
-              },
-            ),
-          );
-        } catch {
-          // the error is returned to the caller
-        }
-      },
+      query: ({ name, email, phone, audience, opportunity, notes }) => ({ url: "/referrals", method: "POST", body: { name, email, phone, audience, opportunity, notes } }),
+      invalidatesTags: ["Referrals"],
     }),
-    // PATCH /referrals/:id  { status?, notes? }  — updated in the list at once (optimistic)
     updateReferral: build.mutation({
-      query: ({ id, ...patch }) => ({
-        url: `/referrals/${encodeURIComponent(id)}`,
-        method: "PATCH",
-        body: patch,
-      }),
-      async onQueryStarted({ id, ...patch }, { dispatch, queryFulfilled }) {
-        const optimistic = dispatch(
-          franchisexApi.util.updateQueryData(
-            "getReferrals",
-            undefined,
-            (draft) => {
-              const item = draft.find((referral) => referral.id === id);
-              if (item) Object.assign(item, patch);
-            },
-          ),
-        );
-        try {
-          const { data: updated } = await queryFulfilled;
-          dispatch(
-            franchisexApi.util.updateQueryData(
-              "getReferrals",
-              undefined,
-              (draft) => {
-                const item = draft.find((referral) => referral.id === id);
-                if (item) Object.assign(item, updated);
-              },
-            ),
-          );
-        } catch {
-          optimistic.undo();
-        }
-      },
+      query: ({ id, ...patch }) => ({ url: `/referrals/${encodeURIComponent(id)}`, method: "PATCH", body: patch }),
+      invalidatesTags: ["Referrals"],
     }),
-    // DELETE /referrals/:id  — removed from the list at once (optimistic)
     deleteReferral: build.mutation({
-      query: (id) => ({
-        url: `/referrals/${encodeURIComponent(id)}`,
-        method: "DELETE",
-      }),
-      async onQueryStarted(id, { dispatch, queryFulfilled }) {
-        const optimistic = dispatch(
-          franchisexApi.util.updateQueryData(
-            "getReferrals",
-            undefined,
-            (draft) => draft.filter((referral) => referral.id !== id),
-          ),
-        );
-        try {
-          await queryFulfilled;
-        } catch {
-          optimistic.undo();
-        }
-      },
+      query: (id) => ({ url: `/referrals/${encodeURIComponent(id)}`, method: "DELETE" }),
+      invalidatesTags: ["Referrals"],
     }),
     // POST /r/:code  (public) -> +1 click, returns { destination, name, opportunity }
-    trackReferralClick: build.mutation({
-      query: (code) => ({
-        url: `/r/${encodeURIComponent(code)}`,
-        method: "POST",
-      }),
-    }),
+    trackReferralClick: build.mutation({ query: (code) => ({ url: `/r/${encodeURIComponent(code)}`, method: "POST" }) }),
   }),
 });
 
@@ -273,9 +185,12 @@ export const {
   useVerifyRegisterOtpMutation,
   useSendLoginOtpMutation,
   useVerifyLoginOtpMutation,
+  useLogoutMutation,
+  useLogoutAllMutation,
   useGetMeQuery,
   useUpdateMeMutation,
   useGetMySubmissionsQuery,
+  useGetMyReferralLinkQuery,
   useSubmitInvestorFormMutation,
   useSubmitBrandFormMutation,
   useSubmitConsultationFormMutation,

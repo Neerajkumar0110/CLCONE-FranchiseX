@@ -8,6 +8,7 @@ import {
   useDeleteReferralMutation,
   useGetMySubmissionsQuery,
   useGetReferralsQuery,
+  useLogoutMutation,
   useSendLoginOtpMutation,
   useSendRegisterOtpMutation,
   useUpdateMeMutation,
@@ -54,16 +55,33 @@ export function useAuth() {
     [verifyLoginOtp],
   );
 
-  const logout = useCallback(() => dispatch(loggedOut()), [dispatch]);
+  // Ends the server session (refresh cookie revoked), clears every cached
+  // response and tells other open tabs to sign out too.
+  const [logoutApi] = useLogoutMutation();
+  const logout = useCallback(async () => {
+    try {
+      await logoutApi().unwrap();
+    } catch {
+      // offline: the local sign-out below still happens
+    }
+    try {
+      localStorage.setItem("franchisex_logout", String(Date.now()));
+    } catch {
+      // storage blocked
+    }
+    dispatch(loggedOut({ notice: "You have signed out." }));
+  }, [dispatch, logoutApi]);
 
-  // PATCH /me saves fullName, phone, location, bio. Company, website and photo are
-  // not in the API yet, so they are kept only in this browser session.
+  // PATCH /me saves fullName, phone, location, bio, pincode and the partner
+  // fields (business name, collaboration type, GSTIN, district, payout bank).
   const updateProfile = useCallback(
     async (profile) => {
       const saved = await updateMe(profile).unwrap();
       const fromServer =
         saved && typeof saved === "object" ? saved.user || saved : {};
-      dispatch(userUpdated({ ...profile, ...fromServer }));
+      // only what the server returned (never echo typed bank numbers into the store)
+      dispatch(userUpdated(fromServer));
+      return fromServer;
     },
     [dispatch, updateMe],
   );

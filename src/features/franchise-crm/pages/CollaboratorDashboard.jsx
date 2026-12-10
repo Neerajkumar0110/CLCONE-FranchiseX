@@ -1,83 +1,231 @@
-// Generated from the approved design (CLC Franchise & Referral, Phase 1 UI).
-// Sample data only — no API calls.
+// Collaborator dashboard — GET /dashboard/collaborator, PATCH /me (profile)
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import UserMenu from "../components/UserMenu";
+import { useGetDashboardQuery, useGetStateDistrictsQuery, useGetStatesQuery } from "../../../store/api/crmApi";
+import { useAuth } from "../../../store/hooks";
+import { Badge, Empty, ErrorBox, Kpi, Loading, Page, day, dayY, inr, num, signed, useToast } from "../kit";
+import { errorText, useGetMyReferralLinkQuery } from "../../../store/api/franchisexApi";
 
-export default function CollaboratorDashboard() {
+const TYPES = [
+  ["business", "Business owner", "I run my own institute or shop"],
+  ["student", "Student", "I study and refer friends"],
+  ["freelancer", "Freelancer / professional", "Trainer, counsellor, consultant"],
+  ["partner", "Existing partner", "Already works with CLC"],
+];
+
+export function ReferralLinkCard() {
+  // GET /me/referral-link creates the personal link on first use
+  const { data: link, error } = useGetMyReferralLinkQuery();
+  const toast = useToast();
+  if (error) return <ErrorBox error={error} />;
+  const url = link ? `${window.location.origin}/referral/${link.code}` : "";
   return (
-    <div className="cr-mn">
-    <header className="cr-tb">
-      <nav className="cr-bc" aria-label="Breadcrumb">Franchise &amp; Referral / <b>My Collaboration</b></nav>
-      <div className="cr-srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b79" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><label htmlFor="s5" className="cr-sr">Search</label><input id="s5" placeholder="Search my referrals…" /></div>
-      <span className="cr-role cr-pu">Collaborator · TechMentor Studio</span>
-      <button type="button" className="cr-ib" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
-      <UserMenu initials="SG" />
-    </header>
-    <main className="cr-pg">
-      <div className="cr-hrow">
-        <div><h1 className="cr-ttl">TechMentor Studio</h1><p className="cr-sub">Coding classes in Lucknow · collaborating with CLC since Sep 2026 · contact Sneha Gupta</p></div>
-        <div className="cr-acts"><Link to="/account/referral-form" className="cr-btn cr-p">Refer a candidate</Link></div>
-      </div>
-
-      <div className="cr-k4">
-        <div className="cr-kp"><span className="cr-kl">My referrals</span><span className="cr-kv">31</span><span className="cr-kd">+5 this month</span></div>
-        <div className="cr-kp"><span className="cr-kl">Admitted</span><span className="cr-kv">9</span><span className="cr-kd cr-n">29% conversion</span></div>
-        <div className="cr-kp"><span className="cr-kl">Earnings to date</span><span className="cr-kv">₹54,000</span><span className="cr-kd cr-n">₹6,000 per admission</span></div>
-        <div className="cr-kp"><span className="cr-kl">Pending payout</span><span className="cr-kv">₹12,000</span><span className="cr-kd cr-w">Paid on 5 Jan</span></div>
-      </div>
-
-      <div className="cr-gx">
-        <section className="cr-cd">
-          <div className="cr-ch"><h2>My referrals</h2><span>Only candidates you referred</span></div>
-          <div className="cr-tw">
-            <table className="cr-tbl" style={{ minWidth: "640px" }}>
-              <thead><tr><th scope="col" style={{ width: "26%" }}>Candidate</th><th scope="col" style={{ width: "28%" }}>Program</th><th scope="col" style={{ width: "22%" }}>Status</th><th scope="col" style={{ width: "24%" }} className="cr-num">Your earning</th></tr></thead>
-              <tbody>
-                <tr><td><b>Saurabh Tiwari</b><span className="cr-sm2">CLC-R-24509 · 5 Dec</span></td><td>Data Analytics · 12 mo</td><td><span className="cr-bdg cr-s-rev">Verification Pending</span></td><td className="cr-num" style={{ color: "#5b6b79" }}>After admission</td></tr>
-                <tr><td><b>Ayesha Siddiqui</b><span className="cr-sm2">CLC-R-24466 · 18 Nov</span></td><td>Data Science &amp; AI · 12 mo</td><td><span className="cr-bdg cr-s-ok">Admitted</span></td><td className="cr-num"><b>₹6,000</b><span className="cr-sm2">Pending payout</span></td></tr>
-                <tr><td><b>Vivek Srivastava</b><span className="cr-sm2">CLC-R-24431 · 2 Nov</span></td><td>AI Agents &amp; Automation · 12 mo</td><td><span className="cr-bdg cr-s-ok">Admitted</span></td><td className="cr-num"><b>₹6,000</b><span className="cr-sm2">Pending payout</span></td></tr>
-                <tr><td><b>Ritika Pandey</b><span className="cr-sm2">CLC-R-24390 · 21 Oct</span></td><td>Python with AI · 6 mo</td><td><span className="cr-bdg cr-s-ok">Admitted</span></td><td className="cr-num"><b>₹6,000</b><span className="cr-sm2">Paid 5 Nov</span></td></tr>
-                <tr><td><b>Mohd. Arif</b><span className="cr-sm2">CLC-R-24377 · 15 Oct</span></td><td>Data Analytics · 6 mo</td><td><span className="cr-bdg cr-s-gr">Rejected</span></td><td className="cr-num" style={{ color: "#5b6b79" }}>—</td></tr>
-              </tbody>
-            </table>
+    <section className="cr-cd">
+      <div className="cr-ch"><h2>Your referral link</h2></div>
+      {link ? (
+        <>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <label htmlFor="lnk" className="cr-sr">Referral link</label>
+            <input id="lnk" className="cr-inp cr-ro cr-mask" value={url} readOnly onFocus={(e) => e.target.select()} />
+            <button
+              type="button"
+              className="cr-btn cr-p"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  toast.show("Link copied.");
+                } catch {
+                  toast.error("Copy failed. Select the link and copy it.");
+                }
+              }}
+            >
+              Copy
+            </button>
           </div>
-        </section>
-        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-          <section className="cr-cd">
-            <div className="cr-ch"><h2>Your referral link</h2></div>
-            <div style={{ display: "flex", gap: "8px" }}><label htmlFor="lnk" className="cr-sr">Referral link</label><input id="lnk" className="cr-inp cr-ro cr-mask" defaultValue="careerlabconsulting.com/r/TMS-LKO-0912" readOnly /><button type="button" className="cr-btn cr-p">Copy</button></div>
-            <p className="cr-hint">142 visits · 31 forms submitted through this link.</p>
-          </section>
-          <section className="cr-cd">
-            <div className="cr-ch"><h2>Payouts</h2><span>Bank ****4821</span></div>
-            <div className="cr-kv2"><span>Nov 2026 · 2 admissions</span><b style={{ color: "#0b7a55" }}>₹12,000 paid</b></div>
-            <div className="cr-kv2"><span>Oct 2026 · 3 admissions</span><b style={{ color: "#0b7a55" }}>₹18,000 paid</b></div>
-            <div className="cr-kv2"><span>Dec 2026 · 2 so far</span><b style={{ color: "#b54708" }}>₹12,000 due 5 Jan</b></div>
-          </section>
-        </div>
-      </div>
-
-      <section className="cr-cd">
-        <div className="cr-ch"><h2>Collaboration profile</h2><div className="cr-acts"><span className="cr-bdg cr-s-ok">Verified</span><button type="button" className="cr-btn cr-sm">Edit profile</button></div></div>
-        <fieldset style={{ border: "0", padding: "0", margin: "0 0 16px" }}>
-          <legend className="cr-lbl">I collaborate as</legend>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "10px" }}>
-            <label htmlFor="t1" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px", cursor: "pointer" }}><input id="t1" type="radio" name="ctype" defaultChecked style={{ accentColor: "#0f766e", marginTop: "2px" }} /><span><b style={{ fontSize: "13.5px" }}>Business owner</b><span className="cr-sm2">I run my own institute or shop</span></span></label>
-            <label htmlFor="t2" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px", cursor: "pointer" }}><input id="t2" type="radio" name="ctype" style={{ accentColor: "#0f766e", marginTop: "2px" }} /><span><b style={{ fontSize: "13.5px" }}>Student</b><span className="cr-sm2">I study and refer friends</span></span></label>
-            <label htmlFor="t3" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px", cursor: "pointer" }}><input id="t3" type="radio" name="ctype" style={{ accentColor: "#0f766e", marginTop: "2px" }} /><span><b style={{ fontSize: "13.5px" }}>Freelancer / professional</b><span className="cr-sm2">Trainer, counsellor, consultant</span></span></label>
-            <label htmlFor="t4" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px", cursor: "pointer" }}><input id="t4" type="radio" name="ctype" style={{ accentColor: "#0f766e", marginTop: "2px" }} /><span><b style={{ fontSize: "13.5px" }}>Existing partner</b><span className="cr-sm2">Already works with CLC</span></span></label>
-          </div>
-        </fieldset>
-        <div className="cr-f3">
-          <div><label className="cr-lbl" htmlFor="bn">Business name</label><input id="bn" className="cr-inp" defaultValue="TechMentor Studio" /></div>
-          <div><label className="cr-lbl" htmlFor="cp">Contact person</label><input id="cp" className="cr-inp" defaultValue="Sneha Gupta" /></div>
-          <div><label className="cr-lbl" htmlFor="ct">City / district</label><input id="ct" className="cr-inp" defaultValue="Lucknow, Uttar Pradesh" /></div>
-          <div><label className="cr-lbl" htmlFor="wk">Your existing work</label><input id="wk" className="cr-inp" defaultValue="Coding classes, 120 students" /></div>
-          <div><label className="cr-lbl" htmlFor="gs">GSTIN (optional)</label><input id="gs" className="cr-inp" defaultValue="09ABCPG1234K1Z8" /></div>
-          <div><label className="cr-lbl" htmlFor="bk">Payout bank account</label><input id="bk" className="cr-inp cr-ro cr-mask" defaultValue="HDFC Bank · ****4821" readOnly /><div className="cr-hint">Change needs re-verification.</div></div>
-        </div>
-      </section>
-    </main>
-  </div>
+          <p className="cr-hint">{num(link.clicks)} visits through this link.</p>
+        </>
+      ) : (
+        <Loading rows={1} />
+      )}
+      {toast.node}
+    </section>
   );
 }
+
+export function PayoutsCard({ d }) {
+  return (
+    <section className="cr-cd" id="payouts">
+      <div className="cr-ch"><h2>Payouts</h2><span>{d.payoutBank ? `${d.payoutBank.bankName} ${d.payoutBank.account}` : "No payout bank yet"}</span></div>
+      {d.payouts.map((p) => {
+        const [y, m] = p.month.split("-");
+        const label = new Date(Number(y), Number(m) - 1, 1).toLocaleString("en-IN", { month: "short", year: "numeric" });
+        return (
+          <div className="cr-kv2" key={p.month}>
+            <span>{label} · {p.count} admission{p.count === 1 ? "" : "s"}</span>
+            <b style={{ color: p.due ? "#b54708" : "#0b7a55" }}>{p.due ? `${inr(p.due)} due ${day(p.dueOn)}` : `${inr(p.paid)} paid`}</b>
+          </div>
+        );
+      })}
+      {!d.payouts.length && <Empty>No payouts yet. You earn {inr(d.perAdmission)} {d.role === "student" ? "after each friend's admission and first fee" : "for every admission"}.</Empty>}
+    </section>
+  );
+}
+
+function ProfileCard({ d }) {
+  const { updateProfile } = useAuth();
+  const toast = useToast();
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({});
+  const [errors, setErrors] = useState({});
+  const p = d.profile;
+  useEffect(() => {
+    setF({ collabType: p.collabType, businessName: p.name, existingWork: p.existingWork, gstin: p.gstin, state: p.state, district: p.district, bankName: "", holder: "", account: "", ifsc: "" });
+  }, [p.collabType, p.name, p.existingWork, p.gstin, p.state, p.district]);
+  const { data: states } = useGetStatesQuery(undefined, { skip: !edit });
+  const { data: districts } = useGetStateDistrictsQuery(f.state, { skip: !edit || !f.state });
+  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value, ...(k === "state" ? { district: "" } : {}) }));
+  const save = async () => {
+    setBusy(true);
+    setErrors({});
+    const body = { collabType: f.collabType, businessName: f.businessName, existingWork: f.existingWork, gstin: f.gstin };
+    if (f.state !== p.state || f.district !== p.district) Object.assign(body, { state: f.state, district: f.district });
+    if (f.account) body.payoutBank = { bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc };
+    try {
+      await updateProfile(body);
+      setEdit(false);
+      toast.show("Profile saved.");
+    } catch (e) {
+      setErrors(e.errors || {});
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ro = !edit;
+  return (
+    <section className="cr-cd">
+      <div className="cr-ch">
+        <h2>Collaboration profile</h2>
+        <div className="cr-acts">
+          <Badge kind={p.status}>{p.status === "Active" ? "Verified" : p.status}</Badge>
+          {edit ? (
+            <>
+              <button type="button" className="cr-btn cr-sm" onClick={() => setEdit(false)}>Cancel</button>
+              <button type="button" className="cr-btn cr-sm cr-p" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save profile"}</button>
+            </>
+          ) : (
+            <button type="button" className="cr-btn cr-sm" onClick={() => setEdit(true)}>Edit profile</button>
+          )}
+        </div>
+      </div>
+      <fieldset style={{ border: 0, padding: 0, margin: "0 0 16px" }} disabled={ro}>
+        <legend className="cr-lbl">I collaborate as</legend>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
+          {TYPES.map(([v, title, sub]) => (
+            <label key={v} htmlFor={`ct-${v}`} className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px", cursor: ro ? "default" : "pointer" }}>
+              <input id={`ct-${v}`} type="radio" name="ctype" checked={f.collabType === v} onChange={() => setF((x) => ({ ...x, collabType: v }))} style={{ accentColor: "#0f766e", marginTop: "2px" }} />
+              <span><b style={{ fontSize: "13.5px" }}>{title}</b><span className="cr-sm2">{sub}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="cr-f3">
+        <div><label className="cr-lbl" htmlFor="bn">Business name</label><input id="bn" className="cr-inp" readOnly={ro} value={f.businessName || ""} onChange={set("businessName")} /></div>
+        <div><label className="cr-lbl" htmlFor="cp">Contact person</label><input id="cp" className="cr-inp cr-ro" readOnly value={p.contact} /><div className="cr-hint">Change it in My profile.</div></div>
+        {edit ? (
+          <div>
+            <label className="cr-lbl" htmlFor="ct">State / district</label>
+            <div style={{ display: "flex", gap: "6px" }}>
+              <select id="ct" className="cr-inp" value={f.state || ""} onChange={set("state")}><option value="">State</option>{(states || []).map((s) => <option key={s.state}>{s.state}</option>)}</select>
+              <label htmlFor="ctd" className="cr-sr">District</label>
+              <select id="ctd" className="cr-inp" value={f.district || ""} onChange={set("district")}><option value="">District</option>{(districts || []).map((x) => <option key={x}>{x}</option>)}</select>
+            </div>
+            {errors.district && <div className="cr-hint" style={{ color: "#b42318" }}>{errors.district}</div>}
+          </div>
+        ) : (
+          <div><label className="cr-lbl" htmlFor="ct">City / district</label><input id="ct" className="cr-inp cr-ro" readOnly value={[p.district, p.state].filter(Boolean).join(", ")} /></div>
+        )}
+        <div><label className="cr-lbl" htmlFor="wk">Your existing work</label><input id="wk" className="cr-inp" readOnly={ro} value={f.existingWork || ""} onChange={set("existingWork")} placeholder="e.g. Coding classes, 120 students" /></div>
+        <div><label className="cr-lbl" htmlFor="gs">GSTIN (optional)</label><input id="gs" className="cr-inp" readOnly={ro} value={f.gstin || ""} onChange={set("gstin")} />{errors.gstin && <div className="cr-hint" style={{ color: "#b42318" }}>{errors.gstin}</div>}</div>
+        <div><label className="cr-lbl" htmlFor="bk">Payout bank account</label><input id="bk" className="cr-inp cr-ro cr-mask" readOnly value={d.payoutBank ? `${d.payoutBank.bankName} · ${d.payoutBank.account}` : "Not added"} /><div className="cr-hint">Change needs re-verification.</div></div>
+      </div>
+      {edit && (
+        <div className="cr-f3" style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid #eef2f6" }}>
+          <div><label className="cr-lbl" htmlFor="pbn">New payout bank name</label><input id="pbn" className="cr-inp" value={f.bankName} onChange={set("bankName")} /></div>
+          <div><label className="cr-lbl" htmlFor="pah">Account holder</label><input id="pah" className="cr-inp" value={f.holder} onChange={set("holder")} /></div>
+          <div><label className="cr-lbl" htmlFor="pac">Account number</label><input id="pac" className="cr-inp" inputMode="numeric" autoComplete="off" value={f.account} onChange={set("account")} />{errors["payoutBank.account"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.account"]}</div>}</div>
+          <div><label className="cr-lbl" htmlFor="pif">IFSC</label><input id="pif" className="cr-inp" value={f.ifsc} onChange={set("ifsc")} />{errors["payoutBank.ifsc"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.ifsc"]}</div>}</div>
+        </div>
+      )}
+      {toast.node}
+    </section>
+  );
+}
+
+export default function CollaboratorDashboard() {
+  const { data: d, error, refetch } = useGetDashboardQuery({ role: "collaborator" });
+  const k = d?.kpis;
+  return (
+    <Page crumb="Collaborator Dashboard">
+      <div className="cr-hrow">
+        <div>
+          <h1 className="cr-ttl">{d?.profile.name || "Collaborator"}</h1>
+          <p className="cr-sub">{d ? [d.profile.existingWork, d.profile.district, `collaborating with CLC since ${dayY(d.profile.since)}`, `contact ${d.profile.contact}`].filter(Boolean).join(" · ") : "Loading…"}</p>
+        </div>
+        <div className="cr-acts"><Link to="/account/referral-form" className="cr-btn cr-p">Refer a candidate</Link></div>
+      </div>
+      <ErrorBox error={error} onRetry={refetch} />
+      {!d && !error && <Loading rows={6} />}
+      {k && (
+        <div className="cr-k4">
+          <Kpi label="My referrals" value={num(k.referrals)} note={`${signed(k.referralsThisMonth)} this month`} />
+          <Kpi label="Admitted" value={num(k.admitted)} note={`${k.conversion}% conversion`} tone="n" />
+          <Kpi label="Earnings to date" value={inr(k.earned)} note={`${inr(d.perAdmission)} per admission`} tone="n" />
+          <Kpi label="Pending payout" value={inr(k.pending)} note={k.nextPayout ? `Paid on ${day(k.nextPayout)}` : "Nothing pending"} tone="w" />
+        </div>
+      )}
+      {d && (
+        <>
+          <div className="cr-gx">
+            <section className="cr-cd">
+              <div className="cr-ch"><h2>My referrals</h2><span>Only candidates you referred</span></div>
+              <div className="cr-tw">
+                <table className="cr-tbl" style={{ minWidth: "640px" }}>
+                  <thead><tr><th scope="col" style={{ width: "26%" }}>Candidate</th><th scope="col" style={{ width: "28%" }}>Program</th><th scope="col" style={{ width: "22%" }}>Status</th><th scope="col" style={{ width: "24%" }} className="cr-num">Your earning</th></tr></thead>
+                  <tbody>
+                    {d.items.slice(0, 8).map((c) => (
+                      <tr key={c.id}>
+                        <td><Link to={`/account/candidate/${c.id}`}><b>{c.name}</b></Link><span className="cr-sm2">{c.code} · {day(c.createdAt)}</span></td>
+                        <td>{c.program ? `${c.program.split(" — ")[0]} · ` : ""}{c.durationMonths} mo</td>
+                        <td><Badge>{c.stage}</Badge></td>
+                        <td className="cr-num">
+                          {c.incentive?.status ? (
+                            <>
+                              <b>{inr(c.incentive.amount)}</b>
+                              <span className="cr-sm2">{c.incentive.status === "Paid" ? `Paid ${day(c.incentive.paidAt)}` : "Pending payout"}</span>
+                            </>
+                          ) : (
+                            <span style={{ color: "#5b6b79" }}>{c.stage === "Rejected" ? "—" : "After admission"}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                    {!d.items.length && <Empty cols={4}>No referrals yet. Refer your first candidate.</Empty>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+              <ReferralLinkCard />
+              <PayoutsCard d={d} />
+            </div>
+          </div>
+          <ProfileCard d={d} />
+        </>
+      )}
+    </Page>
+  );
+}
+
+export { errorText };

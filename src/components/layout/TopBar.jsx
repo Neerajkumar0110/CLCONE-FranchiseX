@@ -15,7 +15,10 @@ import {
   ChevronDown,
   ClipboardList,
   BarChart3,
+  GraduationCap,
 } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { noticeCleared } from "../../store/slices/authSlice";
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 15;
 
@@ -67,6 +70,8 @@ export default function TopBar() {
     verifyRegister,
     verifyLogin,
   } = useAuth();
+  const dispatch = useDispatch();
+  const authNotice = useSelector((s) => s.auth.notice);
 
   // 15 s resend countdown
   useEffect(() => {
@@ -128,7 +133,9 @@ export default function TopBar() {
       return;
     }
 
-    setNotice("");
+    // "You have signed out." / "Your session has ended…" from the auth slice
+    setNotice(authNotice || "");
+    if (authNotice) dispatch(noticeCleared());
     resetOtpState();
     setAuthView("login");
     setAccountType("franchisee");
@@ -144,7 +151,9 @@ export default function TopBar() {
 
   useEffect(() => {
     if (location.state?.openLogin) {
-      setNotice("");
+      // keep "You have signed out." when the menu sent us here after sign-out
+      setNotice((current) => authNotice || current || "");
+      if (authNotice) dispatch(noticeCleared());
       resetOtpState();
       setAuthView("login");
       setAccountType("franchisee");
@@ -250,7 +259,8 @@ export default function TopBar() {
       }
       setLoginOpen(false);
       resetOtpState();
-      navigate("/account");
+      // back to the account page the visitor tried to open, else their home
+      navigate(location.pathname.startsWith("/account") ? `${location.pathname}${location.search}` : "/account", { replace: true });
     } catch (error) {
       setNotice(errorText(error));
       setOtp("");
@@ -325,7 +335,7 @@ export default function TopBar() {
                       {[
                     { id: "dashboard", to: "/account", label: "Dashboard", icon: UserRound },
                     { id: "refer", to: "/account/referral-form", label: "Refer a candidate", icon: UserPlus },
-                    { id: "candidates", to: "/account/candidate", label: "Candidates", icon: ClipboardList },
+                    { id: "candidates", to: "/account/candidates", label: "Candidates", icon: ClipboardList },
                     { id: "tracking", to: "/account/tracking", label: "Referral tracking", icon: Handshake },
                     { id: "reports", to: "/account/reports", label: "Reports", icon: BarChart3 },
                   ].map((item) => (
@@ -519,6 +529,18 @@ export default function TopBar() {
                   >
                     <Handshake size={17} /> Collaborator
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === "student"}
+                    className={accountType === "student" ? "active" : ""}
+                    onClick={() => {
+                      setAccountType("student");
+                      setNotice("");
+                    }}
+                  >
+                    <GraduationCap size={17} /> Student
+                  </button>
                 </div>
               )}
 
@@ -706,7 +728,9 @@ export default function TopBar() {
                     ? "Franchisor"
                     : accountType === "collaborator"
                       ? "Collaborator"
-                      : "Franchisee"}{" "}
+                      : accountType === "student"
+                        ? "Student"
+                        : "Franchisee"}{" "}
                   account access. Contact admin if you need help.
                 </p>
               )}

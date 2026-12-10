@@ -1,124 +1,235 @@
-// Generated from the approved design (CLC Franchise & Referral, Phase 1 UI).
-// Sample data only — no API calls.
-import { useState } from "react";
-import UserMenu from "../components/UserMenu";
+// State & District Allocation — GET /districts/overview, GET /districts, POST /districts/:id/assign (admin),
+// DELETE /districts/:id/assign, PATCH /districts/:id, POST /districts. Franchisors see their own state read-only.
+import { useEffect, useState } from "react";
+import {
+  useAssignDistrictMutation,
+  useCreateDistrictMutation,
+  useGetDistrictFranchiseesQuery,
+  useGetDistrictOverviewQuery,
+  useGetDistrictsQuery,
+  useGetFranchisorOptionsQuery,
+  useUnassignDistrictMutation,
+  useUpdateDistrictMutation,
+} from "../../../store/api/crmApi";
+import { Badge, Empty, ErrorBox, Head, Kpi, Loading, Modal, Page, Pager, num, pct, query, useDownload, useToast } from "../kit";
 
-const tiles = (() => {
-  const owner = {
-    m: ['Malwa EduVentures', '#0f766e'], n: ['Narmada Career Point', '#1d4ed8'], b: ['Bhoj Skills Pvt Ltd', '#c2410c'],
-    g: ['Gwalior Tech Edu', '#6d28d9'], o: ['Other franchisor', '#475569'], u: ['Unassigned', null],
+function tileStyle(t) {
+  const base = { display: "grid", placeItems: "center", minHeight: "44px", padding: "4px", borderRadius: "8px", fontSize: "11px", fontWeight: 600, textAlign: "center", lineHeight: 1.2, cursor: "pointer" };
+  if (!t.franchisorId) return { ...base, background: "#ffffff", border: "1.5px dashed #b54708", color: "#93370d" };
+  return { ...base, background: t.color, color: "#ffffff", boxShadow: t.mine ? "0 0 0 3px #ccebe6" : undefined };
+}
+
+function AssignPanel({ d, state, canManage, onClose, toast }) {
+  const [q, setQ] = useState(d.franchisor || "");
+  const [pick, setPick] = useState(d.franchisorId || "");
+  const [eff, setEff] = useState(d.effectiveFrom ? String(d.effectiveFrom).slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [target, setTarget] = useState(String(d.admissionTarget || ""));
+  const [mapped, setMapped] = useState([]);
+  const { data: opts } = useGetFranchisorOptionsQuery({ q, state }, { skip: !canManage });
+  const { data: frs } = useGetDistrictFranchiseesQuery(d.id);
+  const [assign, { isLoading }] = useAssignDistrictMutation();
+  const [unassign] = useUnassignDistrictMutation();
+  const [updateD] = useUpdateDistrictMutation();
+  useEffect(() => setMapped((frs || []).filter((f) => f.franchisorId === d.franchisorId && d.franchisorId).map((f) => f.id)), [frs, d.franchisorId]);
+  const chosen = opts?.find((o) => o.id === pick);
+  const save = async () => {
+    const replace = d.franchisorId && d.franchisorId !== pick;
+    if (replace && !window.confirm(`${d.name} belongs to ${d.franchisor}. Move it to ${chosen?.name || "the new franchisor"}? Past referrals keep their owner.`)) return;
+    try {
+      const r = await assign({ id: d.id, franchisorId: pick, effectiveFrom: eff, admissionTarget: target, franchiseeIds: mapped, replace: Boolean(replace) }).unwrap();
+      const prev = d.franchisorId;
+      toast.show(`${d.name} assigned to ${r.franchisor}.`, {
+        action: {
+          label: "Undo",
+          run: async () => {
+            try {
+              if (prev) await assign({ id: d.id, franchisorId: prev, replace: true }).unwrap();
+              else await unassign(d.id).unwrap();
+              toast.show(`${d.name} change undone.`);
+            } catch (e) {
+              toast.error(e);
+            }
+          },
+        },
+        ms: 9000,
+      });
+      onClose();
+    } catch (e) {
+      toast.error(e);
+    }
   };
-  const rows = 'Agar Malwa:m,Alirajpur:u,Anuppur:o,Ashoknagar:u,Balaghat:o,Barwani:u,Betul:o,Bhind:g,Bhopal:b,Burhanpur:u,Chhatarpur:o,Chhindwara:o,Damoh:o,Datia:g,Dewas:m,Dhar:m,Dindori:n,Guna:o,Gwalior:g,Harda:u,Indore:m,Jabalpur:n,Jhabua:m,Katni:n,Khandwa:u,Khargone:u,Maihar:u,Mandla:n,Mandsaur:u,Mauganj:u,Morena:g,Narmadapuram:o,Narsinghpur:n,Neemuch:u,Niwari:u,Pandhurna:u,Panna:o,Raisen:b,Rajgarh:b,Ratlam:m,Rewa:o,Sagar:o,Satna:o,Sehore:b,Seoni:n,Shahdol:o,Shajapur:m,Sheopur:u,Shivpuri:g,Sidhi:o,Singrauli:o,Tikamgarh:o,Ujjain:m,Umaria:o,Vidisha:b';
-  const base = 'display: flex; align-items: center; justify-content: center; text-align: center; min-height: 40px; padding: 4px; border-radius: 7px; font-size: 10.5px; font-weight: 600; line-height: 1.15; overflow: hidden; ';
-  const tiles = rows.split(',').map((r) => {
-    const [name, k] = r.split(':');
-    const [who, color] = owner[k];
-    const sel = name === 'Khargone';
-    const style = color
-      ? base + `background: ${color}; color: #ffffff;`
-      : base + `background: ${sel ? '#fef0e6' : '#ffffff'}; color: #93370d; border: 1.5px dashed #b54708;${sel ? ' box-shadow: 0 0 0 3px #f9c9a6;' : ''}`;
-    return { name, tip: `${name} — ${who}`, style };
-  });
-  return tiles;
-})();
+  if (!canManage) {
+    return (
+      <section className="cr-cd" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div><span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: ".12em", color: "#0b5f58" }}>DISTRICT</span><h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: "18px", margin: "4px 0 0" }}>{d.name}, {state}</h2></div>
+        <div className="cr-kv2"><span>Franchisor</span><b>{d.franchisor || "Unassigned"}</b></div>
+        <div className="cr-kv2"><span>Franchisees</span><b>{num(d.franchisees)}</b></div>
+        <div className="cr-kv2"><span>Admissions</span><b>{num(d.admissions)}{d.admissionTarget ? ` of ${num(d.admissionTarget)} target` : ""}</b></div>
+        {(frs || []).map((f) => <div key={f.id} className="cr-kv2"><span>{f.name}</span><Badge>{f.status}</Badge></div>)}
+        <p className="cr-hint">Only CLC admins change allocation. Ask them for a new district.</p>
+        <div><button type="button" className="cr-btn" onClick={onClose}>Close</button></div>
+      </section>
+    );
+  }
+  return (
+    <section className="cr-cd" style={{ display: "flex", flexDirection: "column", gap: "14px", borderColor: "#99e0d6" }}>
+      <div><span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: ".12em", color: "#0b5f58" }}>{d.franchisorId ? "CHANGE FRANCHISOR" : "ASSIGN DISTRICT"}</span><h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: "18px", margin: "4px 0 0" }}>{d.name}, {state}</h2></div>
+      <div>
+        <label className="cr-lbl" htmlFor="pick">Franchisor</label>
+        <input id="pick" className="cr-inp" value={q} placeholder="Search franchisor…" onChange={(e) => { setQ(e.target.value); setPick(""); }} style={{ borderColor: pick ? "#0f766e" : undefined }} autoComplete="off" />
+        {!pick && (
+          <div role="listbox" aria-label="Franchisors" style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "6px", maxHeight: "180px", overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "4px" }}>
+            {(opts || []).map((o) => (
+              <button key={o.id} type="button" role="option" aria-selected={false} onClick={() => { setPick(o.id); setQ(o.name); }} style={{ textAlign: "left", padding: "8px 10px", border: 0, borderRadius: "8px", background: "transparent", font: "inherit", fontSize: "13px", cursor: "pointer" }}>
+                <b>{o.name}</b> <span style={{ color: "#5b6b79" }}>· {o.districts} districts{o.districtNames.length ? ` (${o.districtNames.join(", ")})` : ""}</span>
+              </button>
+            ))}
+            {opts && !opts.length && <span style={{ padding: "8px", fontSize: "12.5px", color: "#5b6b79" }}>No franchisor account matches. Franchisors sign up on the website first.</span>}
+          </div>
+        )}
+        {chosen && <div className="cr-hint">{chosen.name} runs {chosen.districts} district{chosen.districts === 1 ? "" : "s"}{chosen.districtNames.length ? ` (${chosen.districtNames.join(", ")})` : ""}.</div>}
+      </div>
+      <div className="cr-f2">
+        <div><label className="cr-lbl" htmlFor="eff">Effective from</label><input id="eff" type="date" className="cr-inp" value={eff} onChange={(e) => setEff(e.target.value)} /></div>
+        <div><label className="cr-lbl" htmlFor="tgt">Admission target / yr</label><input id="tgt" className="cr-inp" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value.replace(/[^\d]/g, ""))} /></div>
+      </div>
+      <div>
+        <span className="cr-lbl">Map franchisees (optional)</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          {(frs || []).map((f) => {
+            const on = mapped.includes(f.id);
+            return (
+              <button key={f.id} type="button" aria-pressed={on} className={`cr-bdg ${on ? "cr-s-pro" : "cr-s-gr"}`} style={{ height: "30px", padding: "0 12px", fontSize: "12px", border: 0, cursor: "pointer" }} onClick={() => setMapped((m) => (on ? m.filter((x) => x !== f.id) : [...m, f.id]))}>
+                {f.name} {on ? "✕" : "+"}
+              </button>
+            );
+          })}
+          {frs && !frs.length && <span className="cr-hint">No franchisee has signed up in {d.name} yet.</span>}
+        </div>
+      </div>
+      <div style={{ padding: "12px", borderRadius: "10px", background: "#fef0e6", border: "1px solid #f9c9a6", fontSize: "12.5px", color: "#93370d" }}>Assigning notifies the franchisor and opens {d.name} for their franchisees' referrals. Past referrals keep their old owner.</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "flex-end" }}>
+        {d.franchisorId && <button type="button" className="cr-btn" style={{ color: "#b42318" }} onClick={async () => { if (!window.confirm(`Remove ${d.franchisor} from ${d.name}?`)) return; try { await unassign(d.id).unwrap(); toast.show(`${d.name} is unassigned.`); onClose(); } catch (e) { toast.error(e); } }}>Unassign</button>}
+        {d.franchisorId && target !== String(d.admissionTarget || "") && pick === d.franchisorId && <button type="button" className="cr-btn" onClick={async () => { const before = d.admissionTarget; try { await updateD({ id: d.id, admissionTarget: Number(target) || 0 }).unwrap(); toast.show(`${d.name} admission target updated to ${Number(target) || 0}`, { action: { label: "Undo", run: () => updateD({ id: d.id, admissionTarget: before }) } }); onClose(); } catch (e) { toast.error(e); } }}>Save target only</button>}
+        <button type="button" className="cr-btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="cr-btn cr-p" disabled={!pick || isLoading} onClick={save}>{isLoading ? "Saving…" : d.franchisorId ? "Save change" : "Assign district"}</button>
+      </div>
+    </section>
+  );
+}
 
-const styleFrom = (css) => Object.fromEntries(css.split(';').map((p) => p.split(':')).filter((p) => p.length > 1 && p[0].trim()).map(([k, ...v]) => [k.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase()), v.join(':').trim()]));
-
-const ROWS0 = [{"status":"Assigned"},{"status":"Assigned"},{"status":"Assigned"},{"status":"Unassigned"},{"status":"Unassigned"},{"status":"Assigned"},{"status":"Assigned"}];
+function AddDistrict({ state, onClose, toast }) {
+  const [name, setName] = useState("");
+  const [create, { isLoading }] = useCreateDistrictMutation();
+  return (
+    <Modal title={`Add a district to ${state}`} onClose={onClose}>
+      <div><label className="cr-lbl" htmlFor="nd">District name</label><input id="nd" className="cr-inp" value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+        <button type="button" className="cr-btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="cr-btn cr-p" disabled={!name.trim() || isLoading} onClick={async () => { try { await create({ state, name }).unwrap(); toast.show(`${name} added.`); onClose(); } catch (e) { toast.error(e); } }}>Add district</button>
+      </div>
+    </Modal>
+  );
+}
 
 export default function DistrictAllocation() {
-  const [f, setF] = useState({"status":""});
-  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
-  const keep0 = (r) => (!f.status || r.status === f.status);
+  const [state, setState] = useState("");
+  const [status, setStatus] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const { data: ov, error, refetch } = useGetDistrictOverviewQuery({ state });
+  const st = state || ov?.state || "";
+  const { data: tbl, isFetching } = useGetDistrictsQuery({ state: st, status, q, page, limit: 10 }, { skip: !st });
+  const toast = useToast();
+  const dl = useDownload(toast);
+  const canManage = tbl?.canManage;
+  const openTile = (t) => {
+    const row = tbl?.items.find((r) => r.id === t.id);
+    setOpen(row || { id: t.id, name: t.name, franchisorId: t.franchisorId, franchisor: t.franchisor, franchisees: 0, admissions: 0, admissionTarget: 0 });
+  };
+  const k = ov?.kpis;
+  const top = ov ? ov.legend.slice(0, 4) : [];
+  const rest = ov ? ov.legend.slice(4) : [];
+
   return (
-    <div className="cr-mn">
-    <header className="cr-tb">
-      <nav className="cr-bc" aria-label="Breadcrumb">Franchise &amp; Referral / District &amp; State / <b>Allocation</b></nav>
-      <div className="cr-srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6b79" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><label htmlFor="s3" className="cr-sr">Search</label><input id="s3" placeholder="Search a district…" /></div>
-      <span className="cr-role">Super Admin · All India</span>
-      <button type="button" className="cr-ib" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
-      <UserMenu initials="NK" />
-    </header>
-    <main className="cr-pg">
-      <div className="cr-hrow">
-        <div><h1 className="cr-ttl">State &amp; District Allocation</h1><p className="cr-sub">Give each district to one franchisor. Unassigned districts take no referrals from franchisees.</p></div>
-        <div className="cr-acts">
-          <label htmlFor="state" className="cr-lbl" style={{ margin: "0" }}>State</label>
-          <select id="state" className="cr-sel" style={{ minWidth: "200px" }}><option>Madhya Pradesh</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Maharashtra</option></select>
-          <button type="button" className="cr-btn">Export</button>
+    <Page crumb="District & State">
+      <Head title="State & District Allocation" sub="Give each district to one franchisor. Unassigned districts take no referrals from franchisees.">
+        <label htmlFor="state" className="cr-lbl" style={{ margin: 0 }}>State</label>
+        <select id="state" className="cr-sel" style={{ minWidth: "200px" }} value={st} onChange={(e) => { setState(e.target.value); setPage(1); setOpen(null); }}>{(ov?.states || [st]).filter(Boolean).map((s) => <option key={s}>{s}</option>)}</select>
+        {canManage && <button type="button" className="cr-btn" onClick={() => setAdding(true)}>Add district</button>}
+        <button type="button" className="cr-btn" disabled={dl.busy} onClick={() => dl.run(`/districts/export.csv${query({ state: st })}`, "districts.csv")}>Export</button>
+      </Head>
+      <ErrorBox error={error} onRetry={refetch} />
+      {!ov && !error && <Loading rows={5} />}
+      {k && (
+        <div className="cr-k4">
+          <Kpi label="Districts" value={num(k.districts)} note={st} tone="n" />
+          <Kpi label="Assigned" value={num(k.assigned)} note={`${pct(k.assigned, k.districts)}%`} />
+          <Kpi label="Unassigned" value={num(k.unassigned)} note="Open for franchisors" tone="w" />
+          <Kpi label="Franchisors" value={num(k.franchisors)} note={`${num(k.franchisees)} franchisees under them`} tone="n" />
         </div>
-      </div>
-
-      <div className="cr-k4">
-        <div className="cr-kp"><span className="cr-kl">Districts</span><span className="cr-kv">55</span><span className="cr-kd cr-n">Madhya Pradesh</span></div>
-        <div className="cr-kp"><span className="cr-kl">Assigned</span><span className="cr-kv">41</span><span className="cr-kd">75%</span></div>
-        <div className="cr-kp"><span className="cr-kl">Unassigned</span><span className="cr-kv">14</span><span className="cr-kd cr-w">Open for franchisors</span></div>
-        <div className="cr-kp"><span className="cr-kl">Franchisors</span><span className="cr-kv">10</span><span className="cr-kd cr-n">88 franchisees under them</span></div>
-      </div>
-
-      <section className="cr-cd">
-        <div className="cr-ch"><h2>District map · Madhya Pradesh</h2><span>Schematic tiles, A–Z. Colour = franchisor.</span></div>
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: "6px", minWidth: "880px" }}>
-            {tiles.map((t) => (<span key={t.name} title={t.tip} style={styleFrom(t.style)}>{t.name}</span>))}
+      )}
+      {ov && (
+        <section className="cr-cd">
+          <div className="cr-ch"><h2>District map · {st}</h2><span>Schematic tiles, A–Z. Colour = franchisor. Click a tile.</span></div>
+          <div style={{ overflowX: "auto" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: "6px", minWidth: "880px" }}>
+              {ov.tiles.map((t) => (
+                <button key={t.id} type="button" title={`${t.name}: ${t.franchisor || "Unassigned"}`} style={{ ...tileStyle(t), border: tileStyle(t).border || 0, font: "inherit", fontSize: "11px" }} onClick={() => openTile(t)}>{t.name}</button>
+              ))}
+            </div>
           </div>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "14px", fontSize: "12px", color: "#3e4c59" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#0f766e" }}></i>Malwa EduVentures · 8</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#1d4ed8" }}></i>Narmada Career Point · 6</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#c2410c" }}></i>Bhoj Skills · 5</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#6d28d9" }}></i>Gwalior Tech Edu · 5</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#475569" }}></i>6 other franchisors · 17</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#ffffff", border: "1.5px dashed #b54708" }}></i>Unassigned · 14</span>
-        </div>
-      </section>
-
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "14px", fontSize: "12px", color: "#3e4c59" }}>
+            {top.map((l) => <span key={l.id} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: l.color }} />{l.name}{l.mine ? " (you)" : ""} · {l.districts}</span>)}
+            {rest.length > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#475569" }} />{rest.length} other franchisors · {rest.reduce((a, x) => a + x.districts, 0)}</span>}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}><i style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#ffffff", border: "1.5px dashed #b54708" }} />Unassigned · {k.unassigned}</span>
+          </div>
+        </section>
+      )}
       <div className="cr-gx">
         <section className="cr-cd">
-          <div className="cr-ch"><h2>Districts</h2><div className="cr-acts"><label htmlFor="fs" className="cr-sr">Status</label><select id="fs" className="cr-sel" value={f.status} onChange={set("status")}><option value="">All · 55</option><option value="Assigned">Assigned · 41</option><option value="Unassigned">Unassigned · 14</option></select></div></div>
+          <div className="cr-ch">
+            <h2>Districts</h2>
+            <div className="cr-acts">
+              <label htmlFor="dsq" className="cr-sr">Search district</label>
+              <input id="dsq" className="cr-inp" style={{ minHeight: "36px", width: "160px" }} placeholder="Search…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+              <label htmlFor="fs" className="cr-sr">Status</label>
+              <select id="fs" className="cr-sel" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+                <option value="">All · {num(tbl?.counts.all || 0)}</option>
+                <option value="Assigned">Assigned · {num(tbl?.counts.Assigned || 0)}</option>
+                <option value="Unassigned">Unassigned · {num(tbl?.counts.Unassigned || 0)}</option>
+              </select>
+            </div>
+          </div>
           <div className="cr-tw">
-            <table className="cr-tbl" style={{ minWidth: "680px" }}>
+            <table className="cr-tbl" style={{ minWidth: "680px" }} aria-busy={isFetching}>
               <thead><tr><th scope="col" style={{ width: "18%" }}>District</th><th scope="col" style={{ width: "26%" }}>Franchisor</th><th scope="col" style={{ width: "14%" }}>Status</th><th scope="col" style={{ width: "13%" }} className="cr-num">Franchisees</th><th scope="col" style={{ width: "13%" }} className="cr-num">Admissions</th><th scope="col" style={{ width: "16%" }}>Action</th></tr></thead>
               <tbody>
-                <tr hidden={!keep0(ROWS0[0])}><td><b>Indore</b></td><td>Malwa EduVentures</td><td><span className="cr-bdg cr-s-ok">Assigned</span></td><td className="cr-num">9</td><td className="cr-num">31</td><td><button type="button" className="cr-btn cr-sm">Change</button></td></tr>
-                <tr hidden={!keep0(ROWS0[1])}><td><b>Bhopal</b></td><td>Bhoj Skills Pvt Ltd</td><td><span className="cr-bdg cr-s-ok">Assigned</span></td><td className="cr-num">7</td><td className="cr-num">22</td><td><button type="button" className="cr-btn cr-sm">Change</button></td></tr>
-                <tr hidden={!keep0(ROWS0[2])}><td><b>Jabalpur</b></td><td>Narmada Career Point</td><td><span className="cr-bdg cr-s-ok">Assigned</span></td><td className="cr-num">6</td><td className="cr-num">18</td><td><button type="button" className="cr-btn cr-sm">Change</button></td></tr>
-                <tr hidden={!keep0(ROWS0[3])}><td style={{ background: "#fff8f1" }}><b>Khargone</b></td><td style={{ background: "#fff8f1" }}><span style={{ color: "#5b6b79" }}>—</span></td><td style={{ background: "#fff8f1" }}><span className="cr-bdg cr-s-rev">Unassigned</span></td><td className="cr-num" style={{ background: "#fff8f1" }}>0</td><td className="cr-num" style={{ background: "#fff8f1" }}>0</td><td style={{ background: "#fff8f1" }}><button type="button" className="cr-btn cr-sm cr-p">Assign</button></td></tr>
-                <tr hidden={!keep0(ROWS0[4])}><td><b>Khandwa</b></td><td><span style={{ color: "#5b6b79" }}>—</span></td><td><span className="cr-bdg cr-s-rev">Unassigned</span></td><td className="cr-num">0</td><td className="cr-num">0</td><td><button type="button" className="cr-btn cr-sm cr-p">Assign</button></td></tr>
-                <tr hidden={!keep0(ROWS0[5])}><td><b>Gwalior</b></td><td>Gwalior Tech Edu</td><td><span className="cr-bdg cr-s-ok">Assigned</span></td><td className="cr-num">4</td><td className="cr-num">12</td><td><button type="button" className="cr-btn cr-sm">Change</button></td></tr>
-                <tr hidden={!keep0(ROWS0[6])}><td><b>Sagar</b></td><td>Bundelkhand Edu Network</td><td><span className="cr-bdg cr-s-ok">Assigned</span></td><td className="cr-num">3</td><td className="cr-num">8</td><td><button type="button" className="cr-btn cr-sm">Change</button></td></tr>
-                {!ROWS0.some(keep0) && <tr><td colSpan={6} style={{ padding: "22px 12px", textAlign: "center", color: "#5b6b79" }}>No records match these filters.</td></tr>}
+                {tbl?.items.map((d) => {
+                  const s = open?.id === d.id ? { background: "#f3fbf8" } : !d.franchisorId ? { background: "#fff8f1" } : undefined;
+                  return (
+                    <tr key={d.id}>
+                      <td style={s}><b>{d.name}</b></td>
+                      <td style={s}>{d.franchisor || <span style={{ color: "#5b6b79" }}>—</span>}</td>
+                      <td style={s}><Badge>{d.status}</Badge></td>
+                      <td className="cr-num" style={s}>{num(d.franchisees)}</td>
+                      <td className="cr-num" style={s}>{num(d.admissions)}{d.admissionTarget ? <span className="cr-sm2">target {d.admissionTarget}</span> : null}</td>
+                      <td style={s}><button type="button" className={`cr-btn cr-sm${!d.franchisorId && canManage ? " cr-p" : ""}`} onClick={() => setOpen(d)}>{canManage ? (d.franchisorId ? "Change" : "Assign") : "View"}</button></td>
+                    </tr>
+                  );
+                })}
+                {tbl && !tbl.items.length && <Empty cols={6}>No records match these filters.</Empty>}
               </tbody>
             </table>
           </div>
-          <div className="cr-pgn"><span>Showing 1–7 of 55</span><div style={{ display: "flex", gap: "6px" }}><button type="button" className="cr-pgb" aria-label="Previous page">‹</button><button type="button" className="cr-pgb cr-on" aria-current="page">1</button><button type="button" className="cr-pgb">2</button><button type="button" className="cr-pgb">…</button><button type="button" className="cr-pgb">8</button><button type="button" className="cr-pgb" aria-label="Next page">›</button></div></div>
+          {tbl && <Pager page={tbl.page} limit={tbl.limit} total={tbl.total} onPage={setPage} />}
         </section>
-
-        <section className="cr-cd" style={{ display: "flex", flexDirection: "column", gap: "14px", borderColor: "#99e0d6" }}>
-          <div><span style={{ fontSize: "11px", fontWeight: "700", letterSpacing: ".12em", color: "#0b5f58" }}>ASSIGN DISTRICT</span><h2 style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: "18px", margin: "4px 0 0" }}>Khargone, Madhya Pradesh</h2></div>
-          <div>
-            <label className="cr-lbl" htmlFor="pick">Franchisor</label>
-            <div style={{ position: "relative" }}><svg style={{ position: "absolute", left: "11px", top: "12px" }} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5b6b79" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input id="pick" className="cr-inp" defaultValue="Malwa EduVentures" style={{ paddingLeft: "36px", borderColor: "#0f766e" }} /></div>
-            <div className="cr-hint">Malwa already runs 8 nearby districts (Indore, Dhar …).</div>
-          </div>
-          <div className="cr-f2">
-            <div><label className="cr-lbl" htmlFor="eff">Effective from</label><input id="eff" className="cr-inp" defaultValue="15 Dec 2026" /></div>
-            <div><label className="cr-lbl" htmlFor="tgt">Admission target / yr</label><input id="tgt" className="cr-inp" defaultValue="40" /></div>
-          </div>
-          <div>
-            <span className="cr-lbl">Map franchisees (optional)</span>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}><span className="cr-bdg cr-s-pro" style={{ height: "30px", padding: "0 12px", fontSize: "12px" }}>Khargone City Centre ✕</span><button type="button" className="cr-btn cr-sm">+ Add franchisee</button></div>
-          </div>
-          <div style={{ padding: "12px", borderRadius: "10px", background: "#fef0e6", border: "1px solid #f9c9a6", fontSize: "12.5px", color: "#93370d" }}>Assigning sends the franchisor an email and opens Khargone for their franchisees' referrals. Past referrals keep their old owner.</div>
-          <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}><button type="button" className="cr-btn">Cancel</button><button type="button" className="cr-btn cr-p">Assign district</button></div>
-        </section>
+        {open ? <AssignPanel key={open.id} d={open} state={st} canManage={canManage} onClose={() => setOpen(null)} toast={toast} /> : <section className="cr-cd"><Empty>{canManage ? "Pick a district (table or map) to assign or change its franchisor." : "Pick a district to see its details."}</Empty></section>}
       </div>
-
-      <div role="status" style={{ alignSelf: "flex-end", display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", borderRadius: "12px", background: "#0b2230", color: "#ffffff", fontSize: "13px", boxShadow: "0 16px 40px rgba(11,34,48,.3)" }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5eead4" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-        Sagar admission target updated to 30 ·<button type="button" style={{ background: "none", border: "0", color: "#5eead4", font: "inherit", fontWeight: "700", cursor: "pointer", padding: "0" }}>Undo</button>
-      </div>
-    </main>
-  </div>
+      {adding && <AddDistrict state={st} onClose={() => setAdding(false)} toast={toast} />}
+      {toast.node}
+    </Page>
   );
 }

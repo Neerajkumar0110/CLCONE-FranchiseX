@@ -144,7 +144,7 @@ export default function Header({ query, onQueryChange }) {
                   {[
                     { id: "dashboard", to: "/account", label: "Dashboard", icon: UserRound },
                     { id: "refer", to: "/account/referral-form", label: "Refer a candidate", icon: UserPlus },
-                    { id: "candidates", to: "/account/candidate", label: "Candidates", icon: ClipboardList },
+                    { id: "candidates", to: "/account/candidates", label: "Candidates", icon: ClipboardList },
                     { id: "tracking", to: "/account/tracking", label: "Referral tracking", icon: Handshake },
                     { id: "reports", to: "/account/reports", label: "Reports", icon: BarChart3 },
                   ].map((item) => (

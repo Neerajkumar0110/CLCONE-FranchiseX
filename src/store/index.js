@@ -1,41 +1,24 @@
-import {
-  configureStore,
-  createListenerMiddleware,
-  isAnyOf,
-} from "@reduxjs/toolkit";
+import { configureStore, createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
-import authReducer, {
-  authChecked,
-  credentialsReceived,
-  loggedOut,
-  userUpdated,
-  writeSession,
-} from "./slices/authSlice";
-import { franchisexApi } from "./api/franchisexApi";
+import authReducer, { authChecked, credentialsReceived, loggedOut, userUpdated } from "./slices/authSlice";
+import { franchisexApi, refreshSession } from "./api/franchisexApi";
+import "./api/crmApi"; // registers the CRM endpoints
 
-const { verifyRegisterOtp, verifyLoginOtp, getMe } = franchisexApi.endpoints;
+const { verifyRegisterOtp, verifyLoginOtp, getMe, updateMe } = franchisexApi.endpoints;
 
 // Connects API responses to the auth slice.
 const listener = createListenerMiddleware();
 
-// Right OTP -> { token, user } -> signed in.
+// Right OTP -> { accessToken, user } -> signed in.
 listener.startListening({
   matcher: isAnyOf(verifyRegisterOtp.matchFulfilled, verifyLoginOtp.matchFulfilled),
   effect: (action, api) => api.dispatch(credentialsReceived(action.payload)),
 });
 
-// GET /me refreshes the cached user once the app starts.
+// GET /me and PATCH /me refresh the user.
 listener.startListening({
-  matcher: getMe.matchFulfilled,
-  effect: (action, api) => {
-    api.dispatch(userUpdated(action.payload));
-    api.dispatch(authChecked());
-  },
-});
-listener.startListening({
-  matcher: getMe.matchRejected,
-  // 401 already signed the user out; other errors keep the cached user.
-  effect: (_action, api) => api.dispatch(authChecked()),
+  matcher: isAnyOf(getMe.matchFulfilled, updateMe.matchFulfilled),
+  effect: (action, api) => api.dispatch(userUpdated(action.payload)),
 });
 
 // Sign out: drop every cached response so the next user never sees old data.
@@ -49,26 +32,22 @@ export const store = configureStore({
     auth: authReducer,
     [franchisexApi.reducerPath]: franchisexApi.reducer,
   },
-  middleware: (getDefault) =>
-    getDefault()
-      .prepend(listener.middleware)
-      .concat(franchisexApi.middleware),
-});
-
-// Keep sessionStorage in step with the auth state.
-let lastAuth = store.getState().auth;
-store.subscribe(() => {
-  const { auth } = store.getState();
-  if (auth.token !== lastAuth.token || auth.user !== lastAuth.user) {
-    writeSession(auth);
-  }
-  lastAuth = auth;
+  middleware: (getDefault) => getDefault().prepend(listener.middleware).concat(franchisexApi.middleware),
 });
 
 // Refetch on window focus / reconnect (only for queries that opt in).
 setupListeners(store.dispatch);
 
-// Signed in from an earlier visit: check the token and refresh the user.
-if (store.getState().auth.token) {
-  store.dispatch(getMe.initiate());
+// App start: the refresh cookie (if any) gives a new access token.
+refreshSession({ dispatch: store.dispatch, getState: store.getState, signal: new AbortController().signal, endpoint: "refresh", type: "mutation", extra: undefined })
+  .catch(() => null)
+  .finally(() => store.dispatch(authChecked()));
+
+// Signed out in another tab → sign out here too (logout broadcasts this key).
+try {
+  window.addEventListener("storage", (e) => {
+    if (e.key === "franchisex_logout" && store.getState().auth.user) store.dispatch(loggedOut({ notice: "You signed out in another tab." }));
+  });
+} catch {
+  // no window (tests)
 }
