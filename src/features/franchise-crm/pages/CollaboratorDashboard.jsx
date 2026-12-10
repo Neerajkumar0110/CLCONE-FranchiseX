@@ -8,7 +8,6 @@ import { errorText, useGetMyReferralLinkQuery } from "../../../store/api/franchi
 
 const TYPES = [
   ["business", "Business owner", "I run my own institute or shop"],
-  ["student", "Student", "I study and refer friends"],
   ["freelancer", "Freelancer / professional", "Trainer, counsellor, consultant"],
   ["partner", "Existing partner", "Already works with CLC"],
 ];
@@ -66,7 +65,7 @@ export function PayoutsCard({ d }) {
           </div>
         );
       })}
-      {!d.payouts.length && <Empty>No payouts yet. You earn {inr(d.perAdmission)} {d.role === "student" ? "after each friend's admission and first fee" : "for every admission"}.</Empty>}
+      {!d.payouts.length && <Empty>No payouts yet. You earn {inr(d.perAdmission)} for every admission.</Empty>}
     </section>
   );
 }

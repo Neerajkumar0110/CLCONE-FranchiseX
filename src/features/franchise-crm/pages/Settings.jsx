@@ -13,7 +13,7 @@ export default function Settings() {
     if (!s) return;
     setF({
       candidateFee: s.fees.candidateFee, otherCharges: s.fees.otherCharges, noCostMaxMonths: s.emi.noCostMaxMonths, interestRate: s.emi.interestRate,
-      tenures: s.emi.tenures.join(", "), collaborator: s.incentives.collaborator, student: s.incentives.student, payoutDay: s.incentives.payoutDay,
+      tenures: s.emi.tenures.join(", "), collaborator: s.incentives.collaborator, payoutDay: s.incentives.payoutDay,
       franchisor: s.commission.franchisor, franchisee: s.commission.franchisee, technologies: s.technologies.join("\n"),
       programs: s.programs.map((p) => `${p.name} | ${p.months}`).join("\n"),
     });
@@ -35,7 +35,7 @@ export default function Settings() {
       await save({
         fees: { candidateFee: Number(f.candidateFee), otherCharges: Number(f.otherCharges) },
         emi: { noCostMaxMonths: Number(f.noCostMaxMonths), interestRate: Number(f.interestRate), tenures: f.tenures.split(/[,\s]+/).filter(Boolean).map(Number) },
-        incentives: { collaborator: Number(f.collaborator), student: Number(f.student), payoutDay: Number(f.payoutDay) },
+        incentives: { collaborator: Number(f.collaborator), payoutDay: Number(f.payoutDay) },
         commission: { franchisor: Number(f.franchisor), franchisee: Number(f.franchisee) },
         technologies: f.technologies.split("\n").map((x) => x.trim()).filter(Boolean),
         programs: f.programs.split("\n").map((l) => { const [name, months] = l.split("|"); return { name: (name || "").trim(), months: Number(months) }; }).filter((p) => p.name),
@@ -70,7 +70,6 @@ export default function Settings() {
         <div className="cr-ch"><h2>Referral incentives &amp; commission</h2></div>
         <div className="cr-f3">
           {field("collaborator", "Collaborator, per admission (₹)", { key: "incentives.collaborator" }, { inputMode: "numeric" })}
-          {field("student", "Student, after first fee (₹)", { key: "incentives.student" }, { inputMode: "numeric" })}
           {field("payoutDay", "Payout day of month", { key: "incentives.payoutDay" }, { inputMode: "numeric" })}
           {field("franchisor", "Franchisor commission (% of fees)", { key: "commission.franchisor", text: "0 = not set" }, { inputMode: "decimal" })}
           {field("franchisee", "Franchisee commission (% of fees)", { key: "commission.franchisee", text: "0 = not set" }, { inputMode: "decimal" })}

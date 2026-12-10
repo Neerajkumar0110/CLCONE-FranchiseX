@@ -15,7 +15,6 @@ import {
   ChevronDown,
   ClipboardList,
   BarChart3,
-  GraduationCap,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { noticeCleared } from "../../store/slices/authSlice";
@@ -529,18 +528,6 @@ export default function TopBar() {
                   >
                     <Handshake size={17} /> Collaborator
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "student"}
-                    className={accountType === "student" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("student");
-                      setNotice("");
-                    }}
-                  >
-                    <GraduationCap size={17} /> Student
-                  </button>
                 </div>
               )}
 
@@ -728,9 +715,7 @@ export default function TopBar() {
                     ? "Franchisor"
                     : accountType === "collaborator"
                       ? "Collaborator"
-                      : accountType === "student"
-                        ? "Student"
-                        : "Franchisee"}{" "}
+                      : "Franchisee"}{" "}
                   account access. Contact admin if you need help.
                 </p>
               )}

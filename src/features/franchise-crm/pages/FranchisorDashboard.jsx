@@ -52,7 +52,7 @@ export default function FranchisorDashboard() {
           <Kpi label="Districts in state" value={num(k.districtsInState)} note={`${num(k.assignedInState)} assigned · ${num(k.unassignedInState)} open`} tone="n" />
           <Kpi label="Franchisors in state" value={num(k.franchisorsInState)} note={`You: ${num(k.myDistricts)} districts`} tone="n" />
           <Kpi label="Your franchisees" value={num(k.myFranchisees)} note={`${signed(k.myFranchiseesThisMonth)} this month`} />
-          <Kpi label="Students referred (you)" value={num(k.referredMe)} note={`State: ${num(k.referredState)}`} tone="n" />
+          <Kpi label="Candidates referred (you)" value={num(k.referredMe)} note={`State: ${num(k.referredState)}`} tone="n" />
           <Kpi label="Admissions (you)" value={num(k.admissionsMe)} note={`State: ${num(k.admissionsState)}`} tone="n" />
           <Kpi label="Your revenue" value={inrShort(k.revenue)} note={`${inrShort(k.pending)} pending`} tone="w" />
         </div>

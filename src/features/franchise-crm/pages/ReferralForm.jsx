@@ -266,14 +266,14 @@ export default function ReferralForm() {
   if (optsError) return <Page crumb="Refer a Candidate"><ErrorBox error={optsError} onRetry={refetch} /></Page>;
   if (!opts) return <Page crumb="Refer a Candidate"><Loading rows={8} /></Page>;
   const ref = opts.referrer;
-  const roleWord = { franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator", student: "Student", admin: "CLC team", superadmin: "CLC team" }[ref.type] || ref.type;
+  const roleWord = { franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator", admin: "CLC team", superadmin: "CLC team" }[ref.type] || ref.type;
 
   return (
-    <Page crumb={ref.type === "student" ? "Refer a Student" : "Refer a Candidate"} maxWidth="1080px" search={false}>
+    <Page crumb="Refer a Candidate" maxWidth="1080px" search={false}>
       <div className="cr-hrow">
         <div>
-          <h1 className="cr-ttl">{ref.type === "student" ? "Refer a friend" : "Refer a candidate"}</h1>
-          <p className="cr-sub">One form for B2C Internship and Training. Every franchisor, franchisee, collaborator and student with referral access uses it.</p>
+          <h1 className="cr-ttl">Refer a candidate</h1>
+          <p className="cr-sub">One form for B2C Internship and Training. Every franchisor, franchisee and collaborator with referral access uses it.</p>
         </div>
         <div className="cr-acts">
           {drafts?.length > 0 && (

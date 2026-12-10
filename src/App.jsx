@@ -19,7 +19,6 @@ import FranchisorDashboard from "./features/franchise-crm/pages/FranchisorDashbo
 import DistrictAllocation from "./features/franchise-crm/pages/DistrictAllocation";
 import FranchiseeDashboard from "./features/franchise-crm/pages/FranchiseeDashboard";
 import CollaboratorDashboard from "./features/franchise-crm/pages/CollaboratorDashboard";
-import StudentReferral from "./features/franchise-crm/pages/StudentReferral";
 import ReferralForm from "./features/franchise-crm/pages/ReferralForm";
 import CandidateDetails from "./features/franchise-crm/pages/CandidateDetails";
 import DocumentsVerification from "./features/franchise-crm/pages/DocumentsVerification";
@@ -86,7 +85,7 @@ export default function App() {
             <Route path="districts" element={<DistrictAllocation />} />
             <Route path="franchisee" element={<FranchiseeDashboard />} />
             <Route path="collaborator" element={<CollaboratorDashboard />} />
-            <Route path="student-referral" element={<StudentReferral />} />
+            <Route path="student-referral" element={<Navigate to="/account" replace />} />
             <Route path="referral-form" element={<ReferralForm />} />
             <Route path="candidate" element={<Navigate to="/account/candidates" replace />} />
             <Route path="candidate/:id" element={<CandidateDetails />} />

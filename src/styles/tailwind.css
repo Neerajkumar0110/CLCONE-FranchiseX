@@ -1679,7 +1679,7 @@
   }
   .member-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     padding: 5px;
     margin-bottom: 22px;
@@ -1803,8 +1803,7 @@
   .member-signin.franchisee {
     background: #123b78;
   }
-  .member-signin.collaborator,
-  .member-signin.student {
+  .member-signin.collaborator {
     background: #123b78;
   }
   /* Sign-up: PIN code → city/state hint under the field */

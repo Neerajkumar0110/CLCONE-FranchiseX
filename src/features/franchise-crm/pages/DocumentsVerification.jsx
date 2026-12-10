@@ -188,7 +188,7 @@ export default function DocumentsVerification() {
             <tbody>
               <tr><th scope="row" style={{ textAlign: "left", padding: "11px 12px", borderBottom: "1px solid #eef2f6" }}>Super Admin / Admin</th><td>Full, logged</td><td>Full, logged</td><td>Full, logged</td><td>Full, logged</td></tr>
               <tr><th scope="row" style={{ textAlign: "left", padding: "11px 12px", borderBottom: "1px solid #eef2f6" }}>Franchisor / Franchisee</th><td>Last 4 digits</td><td>Masked</td><td>Last 4 digits</td><td>Status only</td></tr>
-              <tr><th scope="row" style={{ textAlign: "left", padding: "11px 12px" }}>Collaborator / Student</th><td>Hidden</td><td>Hidden</td><td>Hidden</td><td>Status only</td></tr>
+              <tr><th scope="row" style={{ textAlign: "left", padding: "11px 12px" }}>Collaborator</th><td>Hidden</td><td>Hidden</td><td>Hidden</td><td>Status only</td></tr>
             </tbody>
           </table>
         </div>

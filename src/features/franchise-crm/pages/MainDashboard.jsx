@@ -64,7 +64,7 @@ export default function MainDashboard() {
           <Kpi label="Outstanding fees" value={inrShort(k.outstanding)} note={`${inrShort(k.dueThisMonth)} due this month`} tone="w" />
           <Kpi label="Active franchisors" value={num(k.activeFranchisors)} note={`in ${num(k.franchisorStates)} states · ${num(k.franchisors)} accounts`} tone="n" />
           <Kpi label="Active franchisees" value={num(k.franchisees)} note={`${signed(k.franchiseesThisMonth)} this month`} />
-          <Kpi label="Active collaborators" value={num(k.collaborators)} note={`${num(k.students)} students`} tone="n" />
+          <Kpi label="Active collaborators" value={num(k.collaborators)} note="Referring partners" tone="n" />
         </div>
       )}
 
