@@ -2,8 +2,8 @@ import { PRODUCTS_URL } from "../features/products/productConfig";
 
 export const SITE = {
   name: "Career Lab Consulting",
-  phone: "+91 88765 43210",
-  phoneHref: "tel:+918876543210",
+  phone: "+91 87002 36923",
+  phoneHref: "tel:+9187002 36923",
   email: "info@careerlabconsulting.com",
 };
 

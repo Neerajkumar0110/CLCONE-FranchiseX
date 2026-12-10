@@ -1,7 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { filterFranchises } from "../hooks/useFranchiseFilter";
 import Franchises from "../components/sections/Franchises";
 import franchiseBanner from "../assets/franchise-banner-illustration.svg";
 export default function FranchisePage({ results }) {
+  const [params] = useSearchParams();
+  const urlSearch = params.get("search");
+  const list = urlSearch ? filterFranchises(urlSearch) : results;
   return (
     <div className="inner-page">
       <div className="inner-page-intro inner-page-intro-with-art franchise-page-banner">
@@ -23,7 +27,7 @@ export default function FranchisePage({ results }) {
           />
         </div>
       </div>
-      <Franchises results={results} />
+      <Franchises results={list} />
     </div>
   );
 }

@@ -11963,3 +11963,369 @@ button[disabled] {
     transition: none !important;
   }
 }
+
+/* =====================================================================
+   Site search (hero + header): suggestions, autofill fix, no clipping
+   ===================================================================== */
+.site-search {
+  position: relative;
+  z-index: 15;
+}
+/* Let the hero suggestion panel escape the card's overflow while open. */
+.hero-franchise-card:has(.site-search-panel) {
+  overflow: visible;
+}
+
+/* Fix: picking a browser suggestion painted a dark-mode autofill box and
+   made the typed text invisible. Keep each box's own colours instead. */
+.site-search-hero input {
+  color-scheme: light;
+  color: #243b60;
+  -webkit-text-fill-color: #243b60;
+  caret-color: #2478f5;
+}
+.site-search-hero input:-webkit-autofill,
+.site-search-hero input:-webkit-autofill:hover,
+.site-search-hero input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #243b60 !important;
+  box-shadow: 0 0 0 1000px rgba(239, 246, 255, 1) inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+.site-search-header input {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  caret-color: #60a5fa;
+}
+.site-search-header input:-webkit-autofill,
+.site-search-header input:-webkit-autofill:hover,
+.site-search-header input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 0 0 1000px #141c2e inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+.site-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Suggestion panel – header (dark, matches header/cards) */
+.site-search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: min(340px, 46vh);
+  overflow-y: auto;
+  padding: 6px;
+  text-align: left;
+  border: 1px solid #1e3760;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #0d1a33, #10213f);
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.4),
+    0 0 26px rgba(31, 123, 255, 0.1);
+  animation: siteSearchIn 0.16s ease-out;
+}
+.site-search-header .site-search-panel {
+  left: auto;
+  width: max(100%, 340px);
+}
+.site-search-panel .site-search-option {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: #e8eefc;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: none;
+  transition: background-color 0.15s ease;
+}
+.site-search-panel .site-search-option.is-active {
+  background: rgba(31, 123, 255, 0.16);
+}
+.site-search-option-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.site-search-option-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e8eefc;
+}
+.site-search-option-copy small {
+  overflow: hidden;
+  font-size: 11.5px;
+  color: #9fb0d0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.site-search-option-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border: 1px solid #29436b;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #75b3ff;
+}
+.site-search-hint,
+.site-search-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 6px 12px 4px;
+  font-size: 11.5px;
+  color: #9fb0d0;
+}
+.site-search-empty {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+}
+
+/* Hero variant – light panel to match the light hero search pill.
+   Higher specificity + !important beats the global
+   ".hero-franchise-search button" rules (gradient, 56px height, white text). */
+.hero-franchise-search .site-search-panel {
+  top: calc(100% + 10px);
+  border-color: rgba(147, 197, 253, 0.4);
+  background: rgba(239, 246, 255, 0.98);
+  box-shadow: 0 18px 42px rgba(0, 10, 35, 0.28);
+  backdrop-filter: blur(12px);
+}
+.hero-franchise-search .site-search-panel .site-search-option {
+  height: auto !important;
+  min-width: 0 !important;
+  padding: 11px 14px !important;
+  justify-content: space-between !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  transform: none !important;
+  filter: none !important;
+}
+.hero-franchise-search .site-search-panel .site-search-option.is-active {
+  background: rgba(36, 120, 245, 0.1) !important;
+}
+.hero-franchise-search .site-search-option .site-search-option-copy strong {
+  font-size: 15px;
+  color: #243b60 !important;
+}
+.hero-franchise-search .site-search-option .site-search-option-copy small {
+  font-size: 12.5px;
+  color: #64748b !important;
+}
+.hero-franchise-search .site-search-option .site-search-option-tag,
+.hero-franchise-search .site-search-option .site-search-option-tag * {
+  border-color: rgba(36, 120, 245, 0.28);
+  color: #2478f5 !important;
+}
+.hero-franchise-search .site-search-hint,
+.hero-franchise-search .site-search-empty {
+  color: #64748b;
+}
+@keyframes siteSearchIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 600px) {
+  .site-search-header .site-search-panel {
+    width: 100%;
+  }
+  .site-search-option-tag {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   Become a Franchisee: Single / Entity selector + smooth switch
+   ===================================================================== */
+.applicant-type-card {
+  margin-bottom: 16px;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
+.applicant-type-card h3 b {
+  color: #ff6b6b;
+}
+.applicant-type-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fcard .applicant-type-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #29436b;
+  border-radius: 14px;
+  background: #08152b;
+  color: #e8eefc;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.fcard .applicant-type-option:hover {
+  border-color: rgba(61, 149, 255, 0.65);
+  transform: translateY(-1px);
+}
+.fcard .applicant-type-option.is-selected {
+  border-color: #3d95ff;
+  box-shadow: 0 0 0 3px rgba(31, 123, 255, 0.18);
+}
+.applicant-type-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.applicant-type-option:has(input:focus-visible) {
+  outline: 2px solid #3d95ff;
+  outline-offset: 2px;
+}
+.applicant-type-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(31, 123, 255, 0.14);
+  color: #75b3ff;
+}
+.applicant-type-option.is-selected .applicant-type-icon {
+  background: #1f7bff;
+  color: #fff;
+}
+.applicant-type-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.applicant-type-copy strong {
+  font-size: 15px;
+  color: #e8eefc;
+}
+.applicant-type-copy small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #9fb0d0;
+}
+.fcard .applicant-type-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: #9fb0d0;
+}
+.fcard .applicant-type-note.is-switching {
+  color: #75b3ff;
+}
+.applicant-type-spin {
+  animation: applicantSpin 0.8s linear infinite;
+}
+.applicant-form-reveal {
+  animation: applicantReveal 0.35s ease-out;
+}
+/* Entity chosen: fade the page content out before switching forms. */
+.formwrap.is-switching .applicant-form-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.formwrap.is-switching .applicant-type-card {
+  opacity: 0.75;
+  transform: scale(0.995);
+}
+/* List Your Business: slide in when arriving from the Entity choice. */
+.brand-page-switched .brand-form-wrap {
+  animation: applicantReveal 0.45s ease-out;
+}
+.brand-switch-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid rgba(61, 149, 255, 0.4);
+  border-radius: 12px;
+  background: rgba(31, 123, 255, 0.1);
+  color: #c4d5ef;
+  font-size: 13px;
+}
+.brand-switch-notice svg {
+  color: #75b3ff;
+  flex-shrink: 0;
+}
+.brand-switch-notice strong {
+  color: #e8eefc;
+}
+.brand-switch-notice a {
+  margin-left: auto;
+  color: #75b3ff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes applicantReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes applicantSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 560px) {
+  .applicant-type-options {
+    grid-template-columns: 1fr;
+  }
+  .brand-switch-notice a {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-search-panel,
+  .applicant-form-reveal,
+  .brand-page-switched .brand-form-wrap,
+  .applicant-type-spin {
+    animation: none;
+  }
+}

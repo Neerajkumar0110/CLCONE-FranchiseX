@@ -13,9 +13,9 @@ export default function ListBrand() {
         <Link className="btn" to="/list-your-brand">
           List Your Brand Free <ArrowRight size={16} />
         </Link>{" "}
-        <a className="btn ghost" href="#contact">
+        <Link className="btn ghost" to="/contact">
           Contact Us
-        </a>
+        </Link>
       </div>
     </section>
   );
