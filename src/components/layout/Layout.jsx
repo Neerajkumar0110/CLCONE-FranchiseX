@@ -14,7 +14,7 @@ export default function Layout({ query, onQueryChange }) {
 
   return (
     <div className="app">
-      <AmbientBubbles />
+      {!isAccountPage && <AmbientBubbles />}
       {!isAccountPage && (
         <div className="site-header-stack">
           <TopBar />

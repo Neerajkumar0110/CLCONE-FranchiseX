@@ -7,11 +7,9 @@ import {
   UserRound,
   ChevronDown,
   ClipboardList,
-  Bell,
   UserPlus,
   Handshake,
   BarChart3,
-  Headphones,
   LogOut,
 } from "lucide-react";
 import logo from "../../assets/logo.png";
@@ -144,30 +142,16 @@ export default function Header({ query, onQueryChange }) {
                     </span>
                   </div>
                   {[
-                    {
-                      id: "overview",
-                      label: "Dashboard overview",
-                      icon: UserRound,
-                    },
-                    {
-                      id: "applications",
-                      label: "My applications",
-                      icon: ClipboardList,
-                    },
-                    { id: "notifications", label: "Notifications", icon: Bell },
-                    { id: "profile", label: "My profile", icon: UserPlus },
-                    { id: "referrals", label: "My referrals", icon: Handshake },
-                    { id: "charts", label: "Analytics", icon: BarChart3 },
-                    {
-                      id: "support",
-                      label: "Support center",
-                      icon: Headphones,
-                    },
+                    { id: "dashboard", to: "/account", label: "Dashboard", icon: UserRound },
+                    { id: "refer", to: "/account/referral-form", label: "Refer a candidate", icon: UserPlus },
+                    { id: "candidates", to: "/account/candidate", label: "Candidates", icon: ClipboardList },
+                    { id: "tracking", to: "/account/tracking", label: "Referral tracking", icon: Handshake },
+                    { id: "reports", to: "/account/reports", label: "Reports", icon: BarChart3 },
                   ].map((item) => (
                     <Link
                       key={item.id}
                       role="menuitem"
-                      to={`/account?section=${item.id}`}
+                      to={item.to}
                       onClick={() => setAccountMenuOpen(false)}
                     >
                       <item.icon size={16} />

@@ -1679,7 +1679,7 @@
   }
   .member-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     padding: 5px;
     margin-bottom: 22px;
@@ -1802,6 +1802,24 @@
   }
   .member-signin.franchisee {
     background: #123b78;
+  }
+  .member-signin.collaborator {
+    background: #123b78;
+  }
+  /* Sign-up: PIN code → city/state hint under the field */
+  .member-pin-status {
+    margin: -6px 0 12px;
+    font-size: 12px;
+    color: #8ea3c4;
+  }
+  .member-pin-status.pin-loading {
+    color: #9fc1ff;
+  }
+  .member-pin-status.pin-ok {
+    color: #58dfa0;
+  }
+  .member-pin-status.pin-error {
+    color: #ff8a8a;
   }
   .member-signin:hover {
     filter: brightness(1.2);

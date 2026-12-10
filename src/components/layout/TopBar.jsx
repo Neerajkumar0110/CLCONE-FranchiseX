@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../store/hooks";
-import { errorText } from "../../store/api/franchisexApi";
+import { errorText, useLazyLookupPincodeQuery } from "../../store/api/franchisexApi";
 import OtpInput from "../auth/OtpInput";
 import companyLogo from "../../assets/logo.png";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -14,9 +14,7 @@ import {
   Handshake,
   ChevronDown,
   ClipboardList,
-  Bell,
   BarChart3,
-  Headphones,
 } from "lucide-react";
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 15;
@@ -36,6 +34,31 @@ export default function TopBar() {
   const [pending, setPending] = useState(null); // what we send again on "Resend OTP"
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Sign-up: PIN code fills Location ("City, State"); the user can still edit it.
+  const [pincode, setPincode] = useState("");
+  const [cityState, setCityState] = useState("");
+  const [pinStatus, setPinStatus] = useState({ state: "idle", text: "" });
+  const [lookupPincode] = useLazyLookupPincodeQuery();
+  const onPincode = async (value) => {
+    const pin = value.replace(/D/g, "").slice(0, 6);
+    setPincode(pin);
+    if (pin.length < 6) {
+      setPinStatus({ state: "idle", text: "" });
+      return;
+    }
+    if (!/^[1-9]/.test(pin)) {
+      setPinStatus({ state: "error", text: "Enter a valid 6-digit PIN code." });
+      return;
+    }
+    setPinStatus({ state: "loading", text: "Finding your city…" });
+    try {
+      const r = await lookupPincode(pin, true).unwrap();
+      setCityState([r.city, r.state].filter(Boolean).join(", "));
+      setPinStatus({ state: "ok", text: `${r.city}${r.state ? `, ${r.state}` : ""}` });
+    } catch (error) {
+      setPinStatus({ state: "error", text: errorText(error) });
+    }
+  };
   const {
     user: currentUser,
     authReady,
@@ -187,6 +210,7 @@ export default function TopBar() {
               fullName: text("fullName"),
               email: text("email"),
               phone: text("phone"),
+              pincode,
               location: text("location"),
               accountType,
             },
@@ -299,38 +323,16 @@ export default function TopBar() {
                     </div>
                     <div className="top-account-menu-links">
                       {[
-                        {
-                          id: "overview",
-                          label: "Dashboard overview",
-                          icon: UserRound,
-                        },
-                        {
-                          id: "applications",
-                          label: "My applications",
-                          icon: ClipboardList,
-                        },
-                        {
-                          id: "notifications",
-                          label: "Notifications",
-                          icon: Bell,
-                        },
-                        { id: "profile", label: "My profile", icon: UserPlus },
-                        {
-                          id: "referrals",
-                          label: "My referrals",
-                          icon: Handshake,
-                        },
-                        { id: "charts", label: "Analytics", icon: BarChart3 },
-                        {
-                          id: "support",
-                          label: "Support center",
-                          icon: Headphones,
-                        },
-                      ].map((item) => (
+                    { id: "dashboard", to: "/account", label: "Dashboard", icon: UserRound },
+                    { id: "refer", to: "/account/referral-form", label: "Refer a candidate", icon: UserPlus },
+                    { id: "candidates", to: "/account/candidate", label: "Candidates", icon: ClipboardList },
+                    { id: "tracking", to: "/account/tracking", label: "Referral tracking", icon: Handshake },
+                    { id: "reports", to: "/account/reports", label: "Reports", icon: BarChart3 },
+                  ].map((item) => (
                         <Link
                           key={item.id}
                           role="menuitem"
-                          to={`/account?section=${item.id}`}
+                          to={item.to}
                           onClick={() => setAccountMenuOpen(false)}
                         >
                           <item.icon size={16} /> <span>{item.label}</span>
@@ -505,6 +507,18 @@ export default function TopBar() {
                   >
                     <Store size={17} /> Franchisee
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === "collaborator"}
+                    className={accountType === "collaborator" ? "active" : ""}
+                    onClick={() => {
+                      setAccountType("collaborator");
+                      setNotice("");
+                    }}
+                  >
+                    <Handshake size={17} /> Collaborator
+                  </button>
                 </div>
               )}
 
@@ -544,6 +558,31 @@ export default function TopBar() {
                         required
                       />
 
+                      <label htmlFor="member-pincode">PIN Code</label>
+                      <input
+                        id="member-pincode"
+                        name="pincode"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="6-digit PIN code"
+                        autoComplete="postal-code"
+                        pattern="[1-9][0-9]{5}"
+                        title="Enter a valid 6-digit PIN code"
+                        maxLength={6}
+                        value={pincode}
+                        onChange={(e) => onPincode(e.target.value)}
+                        aria-describedby="member-pincode-status"
+                        required
+                      />
+                      <p
+                        id="member-pincode-status"
+                        className={`member-pin-status pin-${pinStatus.state}`}
+                        aria-live="polite"
+                      >
+                        {pinStatus.text ||
+                          "City and state fill in from your PIN code."}
+                      </p>
+
                       <label htmlFor="member-location">Location</label>
                       <input
                         id="member-location"
@@ -551,6 +590,8 @@ export default function TopBar() {
                         type="text"
                         placeholder="City, State"
                         autoComplete="address-level2"
+                        value={cityState}
+                        onChange={(e) => setCityState(e.target.value)}
                         required
                       />
                     </>
@@ -661,7 +702,11 @@ export default function TopBar() {
               )}
               {step === "details" && (
                 <p className="member-help">
-                  {accountType === "franchisor" ? "Franchisor" : "Franchisee"}{" "}
+                  {accountType === "franchisor"
+                    ? "Franchisor"
+                    : accountType === "collaborator"
+                      ? "Collaborator"
+                      : "Franchisee"}{" "}
                   account access. Contact admin if you need help.
                 </p>
               )}

@@ -93,13 +93,16 @@ export const franchisexApi = createApi({
     // GET /ping
     ping: build.query({ query: () => "/ping" }),
 
+    // GET /pincode/:code -> { pincode, city, district, state }   (India Post directory)
+    lookupPincode: build.query({ query: (code) => `/pincode/${code}` }),
+
     // ------------------------------------------------------------ auth (email OTP, no passwords)
     // POST /auth/register/send-otp -> { sent, email, expiresInSeconds, resendAfterSeconds, devOtp? }
     sendRegisterOtp: build.mutation({
-      query: ({ fullName, email, phone, accountType, location }) => ({
+      query: ({ fullName, email, phone, accountType, pincode, location }) => ({
         url: "/auth/register/send-otp",
         method: "POST",
-        body: { fullName, email, phone, accountType, location },
+        body: { fullName, email, phone, accountType, pincode, location },
       }),
     }),
     // POST /auth/register/verify-otp -> { token, user }   (authSlice stores the session)
@@ -265,6 +268,7 @@ export const franchisexApi = createApi({
 
 export const {
   usePingQuery,
+  useLazyLookupPincodeQuery,
   useSendRegisterOtpMutation,
   useVerifyRegisterOtpMutation,
   useSendLoginOtpMutation,

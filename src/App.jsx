@@ -13,7 +13,19 @@ import RegisterPage from "./pages/RegisterPage";
 
 import ContactPage from "./features/contact/pages/ContactPage";
 import ReferralRedirect from "./features/referrals/pages/ReferralRedirect";
-import UserDashboard from "./features/user-dashboard/pages/UserDashboard";
+import CrmLayout, { AccountIndex } from "./features/franchise-crm/CrmLayout";
+import MainDashboard from "./features/franchise-crm/pages/MainDashboard";
+import FranchisorDashboard from "./features/franchise-crm/pages/FranchisorDashboard";
+import DistrictAllocation from "./features/franchise-crm/pages/DistrictAllocation";
+import FranchiseeDashboard from "./features/franchise-crm/pages/FranchiseeDashboard";
+import CollaboratorDashboard from "./features/franchise-crm/pages/CollaboratorDashboard";
+import StudentReferral from "./features/franchise-crm/pages/StudentReferral";
+import ReferralForm from "./features/franchise-crm/pages/ReferralForm";
+import CandidateDetails from "./features/franchise-crm/pages/CandidateDetails";
+import DocumentsVerification from "./features/franchise-crm/pages/DocumentsVerification";
+import FeesEmi from "./features/franchise-crm/pages/FeesEmi";
+import ReferralTracking from "./features/franchise-crm/pages/ReferralTracking";
+import ReportsAnalytics from "./features/franchise-crm/pages/ReportsAnalytics";
 
 function NotFound() {
   return (
@@ -60,13 +72,29 @@ export default function App() {
 
         <Route path="list-your-brand" element={<ListYourBrand />} />
 
-        {/* User Dashboard */}
-        <Route path="account" element={<UserDashboard />} />
+        {/* Account (CLC Franchise & Referral screens) */}
+        <Route path="account">
+          <Route index element={<AccountIndex />} />
+          <Route element={<CrmLayout />}>
+            <Route path="dashboard" element={<MainDashboard />} />
+            <Route path="franchisor" element={<FranchisorDashboard />} />
+            <Route path="districts" element={<DistrictAllocation />} />
+            <Route path="franchisee" element={<FranchiseeDashboard />} />
+            <Route path="collaborator" element={<CollaboratorDashboard />} />
+            <Route path="student-referral" element={<StudentReferral />} />
+            <Route path="referral-form" element={<ReferralForm />} />
+            <Route path="candidate" element={<CandidateDetails />} />
+            <Route path="documents" element={<DocumentsVerification />} />
+            <Route path="fees" element={<FeesEmi />} />
+            <Route path="tracking" element={<ReferralTracking />} />
+            <Route path="reports" element={<ReportsAnalytics />} />
+          </Route>
+        </Route>
 
         {/* Legacy Franchisor Dashboard Redirect */}
         <Route
           path="franchisor/dashboard"
-          element={<Navigate to="/account?section=referrals" replace />}
+          element={<Navigate to="/account/franchisor" replace />}
         />
 
         {/* Referral Redirect */}
