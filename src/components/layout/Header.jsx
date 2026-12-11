@@ -16,6 +16,7 @@ import logo from "../../assets/logo.png";
 import { NAV_LINKS, SITE } from "../../config/site";
 import { useAuth } from "../../store/hooks";
 import SiteSearch from "../common/SiteSearch";
+import ProductsMenu from "./ProductsMenu";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
   const { user: currentUser, logout } = useAuth();
@@ -59,7 +60,9 @@ export default function Header({ query, onQueryChange }) {
 
         <nav className={open ? "open" : ""} aria-label="Main navigation">
           {NAV_LINKS.map((link) =>
-            link.external ? (
+            link.menu === "products" ? (
+              <ProductsMenu key={link.label} onNavigate={() => setOpen(false)} />
+            ) : link.external ? (
               <a
                 key={link.label}
                 href={link.href}

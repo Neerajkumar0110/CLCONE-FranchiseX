@@ -234,7 +234,7 @@ export default function Hero() {
       <div className="hero-space-stars" aria-hidden="true" />
       <div className="hero-space-nebula" aria-hidden="true" />
       <div className="hero-showcase-glow" />
-      <div className="hero-showcase-inner">
+      <div className={`hero-showcase-inner${slide.centered ? " is-franchise-slide" : ""}`}>
         {slide.centered ? (
           <div className="hero-franchise-card" key={active}>
             <div className="hero-franchise-trust">
@@ -282,8 +282,6 @@ export default function Hero() {
                 <a
                   className="btn hero-primary-action"
                   href={slide.primaryHref}
-                  target="_blank"
-                  rel="noreferrer"
                 >
                   {slide.primary}
                   <ArrowRight size={17} />
@@ -291,8 +289,6 @@ export default function Hero() {
                 <a
                   className="hero-secondary-action"
                   href={slide.secondaryHref}
-                  target="_blank"
-                  rel="noreferrer"
                 >
                   {slide.secondary}
                   <ArrowRight size={16} />
