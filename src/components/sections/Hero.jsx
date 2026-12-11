@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -192,6 +192,7 @@ function SlideVisual({ type, Icon }) {
 export default function Hero() {
   const [active, setActive] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const heroRef = useRef(null);
   const goTo = useCallback(
     (index) => setActive((index + slides.length) % slides.length),
     [],
@@ -207,11 +208,30 @@ export default function Hero() {
     return () => window.clearInterval(timer);
   }, [searchQuery]);
 
+  useEffect(() => {
+    // Expose the sticky header height so the first slide can be sized to
+    // exactly fill the visible screen below it (content + dots + arrow).
+    const stack = document.querySelector(".site-header-stack");
+    const hero = heroRef.current;
+    if (!stack || !hero) return undefined;
+    const sync = () =>
+      hero.style.setProperty("--hero-offset", `${stack.offsetHeight}px`);
+    sync();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", sync);
+      return () => window.removeEventListener("resize", sync);
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(stack);
+    return () => observer.disconnect();
+  }, []);
+
   const slide = slides[active];
   const SlideIcon = slide.icon;
 
   return (
     <section
+      ref={heroRef}
       className="hero hero-showcase"
       data-slide={active}
       aria-label="Career Lab Consulting highlights"
