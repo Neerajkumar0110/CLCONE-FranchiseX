@@ -10,7 +10,7 @@ export const SITE = {
 // All internal navigation uses React Router paths (no in-page anchor scrolling).
 export const NAV_LINKS = [
   { label: "Home", to: "/" },
-  { label: "Products", href: PRODUCTS_URL, external: true },
+  { label: "Products", href: PRODUCTS_URL, external: true, menu: "products" },
   { label: "Services", to: "/services" },
   { label: "Franchise", to: "/franchise" },
   { label: "Contact", to: "/contact" },

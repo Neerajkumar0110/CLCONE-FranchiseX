@@ -3,7 +3,7 @@ import { Building2, Check, Loader2, UserRound } from "lucide-react";
 const OPTIONS = [
   {
     value: "single",
-    title: "Single",
+    title: "Individual",
     text: "I'm applying personally as an individual investor.",
     icon: UserRound,
   },
@@ -17,7 +17,7 @@ const OPTIONS = [
 
 /**
  * Required first question on the Become a Franchisee page.
- * Single  -> stays on this page and opens the franchisee form.
+ * Individual ("single") -> stays on this page and opens the franchisee form.
  * Entity  -> parent smoothly switches to the List Your Business form.
  */
 export default function ApplicantTypeSelect({ value, onSelect, switching }) {
