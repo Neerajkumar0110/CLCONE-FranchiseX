@@ -122,8 +122,9 @@ export default function TopBar() {
     setAuthView(view);
     setLoginOpen(true);
   };
-  // Automatically show login when an unauthenticated
-  // visitor opens the website.
+  // A visitor sees the normal home page — the login opens from the Login button
+  // (user ask 2026-12-12). It opens by itself only to show a message from the
+  // auth slice ("Your session has ended…", "You have signed out.").
   useEffect(() => {
     if (!authReady) return;
 
@@ -132,8 +133,8 @@ export default function TopBar() {
       return;
     }
 
-    // "You have signed out." / "Your session has ended…" from the auth slice
-    setNotice(authNotice || "");
+    if (!authNotice) return;
+    setNotice(authNotice);
     if (authNotice) dispatch(noticeCleared());
     resetOtpState();
     setAuthView("login");
