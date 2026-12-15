@@ -5,6 +5,7 @@ import App from "./App";
 import { Provider } from "react-redux";
 import { store } from "./store";
 import "./styles/tailwind.css";
+import "./styles/enhancements.css";
 
 // Show a clear red alert when native form validation blocks submission.
 if (typeof document !== "undefined") {

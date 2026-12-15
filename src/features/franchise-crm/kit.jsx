@@ -404,9 +404,9 @@ export function Page({ crumb, children, maxWidth, search }) {
   );
 }
 
-export function Head({ title, sub, children }) {
+export function Head({ title, sub, children, inline }) {
   return (
-    <div className="cr-hrow">
+    <div className={inline ? "cr-hrow cr-hrow-inline" : "cr-hrow"}>
       <div>
         <h1 className="cr-ttl">{title}</h1>
         {sub && <p className="cr-sub">{sub}</p>}

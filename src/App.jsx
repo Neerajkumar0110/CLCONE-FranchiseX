@@ -7,7 +7,6 @@ import Layout from "./components/layout/Layout";
 import Home from "./pages/Home";
 import ServicesPage from "./pages/ServicesPage";
 import FranchisePage from "./pages/FranchisePage";
-import BecomeFranchisee from "./pages/BecomeFranchisee";
 import ListYourBrand from "./pages/ListYourBrand";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -73,7 +72,11 @@ export default function App() {
 
         <Route path="contact" element={<ContactPage />} />
 
-        <Route path="become-a-franchisee" element={<BecomeFranchisee />} />
+        {/* Old "Become a Franchisee" link: the form now lives on the Franchise page. */}
+        <Route
+          path="become-a-franchisee"
+          element={<Navigate to="/franchise" replace />}
+        />
 
         <Route path="list-your-brand" element={<ListYourBrand />} />
 

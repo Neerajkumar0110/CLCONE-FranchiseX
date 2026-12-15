@@ -12,6 +12,6 @@ export const NAV_LINKS = [
   { label: "Home", to: "/" },
   { label: "Products", href: PRODUCTS_URL, external: true, menu: "products" },
   { label: "Services", to: "/services" },
-  { label: "Franchise", to: "/franchise" },
+  { label: "Partner With Us", to: "/franchise" },
   { label: "Contact", to: "/contact" },
 ];

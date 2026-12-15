@@ -11,7 +11,7 @@ export default function ListBrand() {
           subtitle="List your brand and connect with thousands of serious franchise seekers across India every month."
         />
         <Link className="btn" to="/list-your-brand">
-          List Your Brand Free <ArrowRight size={16} />
+          List Your Business Free <ArrowRight size={16} />
         </Link>{" "}
         <Link className="btn ghost" to="/contact">
           Contact Us
