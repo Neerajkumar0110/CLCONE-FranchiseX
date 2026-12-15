@@ -18,7 +18,7 @@ export default function Footer() {
             <Link to="/franchise">All Franchises</Link>
             <Link to="/franchise">Top Brands</Link>
             <Link to="/services">Industries</Link>
-            <Link to="/become-a-franchisee">Become a Franchisee</Link>
+            <Link to="/franchise">Become a Franchisee</Link>
             <Link to="/list-your-brand">List Your Brand</Link>
           </div>
           <div>

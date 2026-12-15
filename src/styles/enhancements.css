@@ -1,0 +1,529 @@
+/* =====================================================================
+   Enhancements (loaded after tailwind.css)
+   1. Login / Register: two account tabs + Franchise Type dropdown
+   2. Hero slide tiles: professional motion
+   3. Home "Why Choose Career Lab Consulting?": USP block
+   4. Franchise page: Individual / Entity application area
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Login / Register
+   --------------------------------------------------------------------- */
+.member-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.member-form > .member-select {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 40px 13px 14px;
+  border: 1px solid #30496f;
+  border-radius: 10px;
+  outline: none;
+  background-color: #07142a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238fc0ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  color: #f5f8ff;
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.member-form > .member-select:focus {
+  border-color: #4b9bff;
+  box-shadow: 0 0 0 3px rgba(75, 155, 255, 0.13);
+}
+.member-form > .member-select:invalid {
+  color: #7185a6; /* placeholder look until a type is chosen */
+}
+.member-form > .member-select option {
+  color: #f5f8ff;
+  background: #0b1b36;
+}
+
+/* ---------------------------------------------------------------------
+   2. Hero slide tiles
+   Layers: staggered entrance, idle float, travelling edge light, pulsing
+   status dot, breathing core with ripples, hover lift + pointer tilt.
+   --------------------------------------------------------------------- */
+.hero-visual-grid {
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.hero-visual-tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* replaces the old static nudge so the float animation owns transform */
+  transform: none !important;
+  animation:
+    heroTileIn 0.75s cubic-bezier(0.2, 0.8, 0.2, 1)
+      calc(var(--tile-index, 0) * 0.09s) both,
+    heroTileFloat 6s ease-in-out calc(0.9s + var(--tile-index, 0) * 0.35s)
+      infinite;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
+}
+.hero-visual-tile:nth-child(3n + 2) {
+  animation-duration: 0.75s, 7.2s;
+}
+.hero-visual-tile:nth-child(3n) {
+  animation-duration: 0.75s, 6.6s;
+}
+
+/* soft light that travels across each tile, offset per tile */
+.hero-visual-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -70%;
+  width: 55%;
+  z-index: -1;
+  transform: skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(147, 197, 253, 0.16),
+    transparent
+  );
+  animation: heroTileSweep 6.5s ease-in-out
+    calc(1.4s + var(--tile-index, 0) * 0.55s) infinite;
+}
+
+/* thin glowing line along the top edge */
+.hero-visual-tile::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(147, 197, 253, 0.85),
+    transparent
+  );
+  opacity: 0.55;
+  animation: heroTileEdge 4.2s ease-in-out
+    calc(var(--tile-index, 0) * 0.4s) infinite;
+}
+
+.hero-visual-tile:hover {
+  border-color: rgba(147, 197, 253, 0.65);
+  box-shadow:
+    0 18px 40px rgba(0, 8, 30, 0.38),
+    0 0 28px rgba(59, 130, 246, 0.28),
+    inset 0 1px rgba(191, 219, 254, 0.2);
+}
+
+/* status dot with an expanding ring */
+.hero-visual-dot {
+  position: relative;
+}
+.hero-visual-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(96, 165, 250, 0.85);
+  animation: heroDotPing 2.4s ease-out
+    calc(var(--tile-index, 0) * 0.3s) infinite;
+}
+
+/* core icon: breathing glow + two ripples */
+.hero-visual-core {
+  animation: heroCoreBreathe 4.2s ease-in-out infinite;
+}
+.hero-core-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(147, 197, 253, 0.55);
+  pointer-events: none;
+  animation: heroCoreRipple 3.6s ease-out infinite;
+}
+.hero-core-ripple-delay {
+  animation-delay: 1.8s;
+}
+
+.hero-visual-caption {
+  animation: heroCaptionPulse 3.6s ease-in-out infinite;
+}
+
+@keyframes heroTileIn {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes heroTileFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes heroTileSweep {
+  0%,
+  55% {
+    left: -70%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+@keyframes heroTileEdge {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes heroDotPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes heroCoreBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 12px 38px rgba(37, 99, 235, 0.4),
+      inset 0 1px rgba(255, 255, 255, 0.35);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 14px 56px rgba(59, 130, 246, 0.65),
+      inset 0 1px rgba(255, 255, 255, 0.45);
+  }
+}
+@keyframes heroCoreRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes heroCaptionPulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual-grid {
+    transform: none;
+    transition: none;
+  }
+  .hero-visual-tile,
+  .hero-visual-tile::before,
+  .hero-visual-tile::after,
+  .hero-visual-dot::after,
+  .hero-visual-core,
+  .hero-core-ripple,
+  .hero-visual-caption {
+    animation: none !important;
+  }
+  .hero-visual-tile::before {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   3. Why Choose Career Lab Consulting? – USP block
+   --------------------------------------------------------------------- */
+.usp-block {
+  margin-top: 56px;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid rgba(96, 165, 250, 0.22);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgba(59, 130, 246, 0.18),
+      transparent 55%
+    ),
+    linear-gradient(145deg, rgba(13, 26, 51, 0.92), rgba(7, 18, 40, 0.96));
+  box-shadow: 0 24px 60px rgba(0, 8, 30, 0.35);
+}
+.usp-intro {
+  max-width: 760px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+.usp-intro h3 {
+  margin: 10px 0 12px;
+  color: #f2f7ff;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.2;
+}
+.usp-intro p {
+  margin: 0;
+  color: #a9c2e5;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
+.usp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+}
+.usp-stat {
+  padding: 18px 12px;
+  text-align: center;
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  border-radius: 16px;
+  background: rgba(8, 21, 43, 0.7);
+}
+.usp-stat strong {
+  display: block;
+  color: #6cb0ff;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.usp-stat span {
+  display: block;
+  margin-top: 6px;
+  color: #a9c2e5;
+  font-size: 13px;
+}
+
+.usp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.usp-card {
+  position: relative;
+  padding: 22px 20px 24px;
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(
+    160deg,
+    rgba(14, 33, 70, 0.85),
+    rgba(8, 20, 42, 0.9)
+  );
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.usp-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(96, 165, 250, 0.6);
+  box-shadow:
+    0 16px 36px rgba(0, 8, 30, 0.4),
+    0 0 24px rgba(59, 130, 246, 0.18);
+}
+.usp-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 14px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1d4ed8, #3b82f6);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+}
+.usp-card h4 {
+  margin: 0 0 8px;
+  color: #eaf3ff;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+.usp-card p {
+  margin: 0;
+  color: #a9c2e5;
+  font-size: 13.8px;
+  line-height: 1.6;
+}
+
+.usp-process {
+  margin-top: 34px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(96, 165, 250, 0.18);
+}
+.usp-process h4 {
+  margin: 0 0 18px;
+  text-align: center;
+  color: #eaf3ff;
+  font-size: 18px;
+}
+.usp-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usp-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 16px 16px 60px;
+  border-radius: 14px;
+  border: 1px dashed rgba(96, 165, 250, 0.3);
+  background: rgba(8, 21, 43, 0.55);
+}
+.usp-step-number {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(96, 165, 250, 0.6);
+  color: #9cc8ff;
+  font-weight: 800;
+  font-size: 14px;
+}
+.usp-step strong {
+  color: #eaf3ff;
+  font-size: 14.5px;
+}
+.usp-step small {
+  color: #9fb7da;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* scroll reveal: cards start hidden and rise in when the block is visible */
+.usp-block .usp-intro,
+.usp-block .usp-stat,
+.usp-block .usp-card,
+.usp-block .usp-step {
+  opacity: 0;
+  transform: translateY(22px);
+}
+.usp-block.is-visible .usp-intro,
+.usp-block.is-visible .usp-stat,
+.usp-block.is-visible .usp-card,
+.usp-block.is-visible .usp-step {
+  animation: uspRise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.usp-block.is-visible .usp-stat {
+  animation-delay: 0.15s;
+}
+.usp-block.is-visible .usp-card,
+.usp-block.is-visible .usp-step {
+  animation-delay: calc(0.25s + var(--usp-index, 0) * 0.07s);
+}
+@keyframes uspRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1000px) {
+  .usp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .usp-block {
+    margin-top: 40px;
+    border-radius: 18px;
+  }
+  .usp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usp-grid,
+  .usp-steps {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .usp-block .usp-intro,
+  .usp-block .usp-stat,
+  .usp-block .usp-card,
+  .usp-block .usp-step {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   4. Franchise page: Individual / Entity application area
+   --------------------------------------------------------------------- */
+.franchise-apply {
+  padding-top: 8px;
+}
+.franchise-apply .franchise-apply-wrap {
+  animation: none;
+}
+.franchise-apply .formwrap {
+  padding-bottom: 8px !important;
+}
+.franchise-apply .franchise-apply-wrap:last-child {
+  padding-bottom: 46px !important;
+}
+.franchise-apply .applicant-type-card {
+  margin-bottom: 0;
+}
+/* Entity form (the brand form) shown inside the Franchise page */
+.brand-page.brand-page-embedded {
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+  animation: applicantReveal 0.4s ease-out;
+}
+.brand-page.brand-page-embedded .brand-form-wrap {
+  padding-top: 8px;
+}
+.franchise-apply-entity {
+  padding-bottom: 30px;
+}

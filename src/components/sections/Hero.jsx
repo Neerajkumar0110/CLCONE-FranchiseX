@@ -27,7 +27,7 @@ const heroBubbles = Array.from({ length: 18 }, (_, index) => ({
 
 const slides = [
   {
-    eyebrow: "TRUSTED BY 2K+ LEARNERS & PARTNERS",
+    eyebrow: "TRUSTED BY 15K+ LEARNERS & PARTNERS",
     title: (
       <>
         Find Your Perfect <em>Franchise Opportunity</em>
@@ -162,14 +162,54 @@ function SlideVisual({ type, Icon }) {
               ["AUTOMATION", "Scale operations"],
             ];
 
+  // Soft 3D tilt that follows the pointer (desktop only, skipped for touch and
+  // for visitors who prefer reduced motion). Sets CSS variables directly so the
+  // slide does not re-render on every mouse move.
+  const gridRef = useRef(null);
+  const frameRef = useRef(0);
+  const canTilt = () =>
+    typeof window !== "undefined" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const handlePointerMove = (event) => {
+    if (event.pointerType === "touch" || !canTilt()) return;
+    const grid = gridRef.current;
+    if (!grid) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => {
+      grid.style.setProperty("--tilt-x", `${(-y * 7).toFixed(2)}deg`);
+      grid.style.setProperty("--tilt-y", `${(x * 9).toFixed(2)}deg`);
+    });
+  };
+
+  const resetTilt = () => {
+    cancelAnimationFrame(frameRef.current);
+    const grid = gridRef.current;
+    if (!grid) return;
+    grid.style.setProperty("--tilt-x", "0deg");
+    grid.style.setProperty("--tilt-y", "0deg");
+  };
+
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+
   return (
-    <div className={`hero-visual hero-visual-${type}`} aria-hidden="true">
+    <div
+      className={`hero-visual hero-visual-${type}`}
+      aria-hidden="true"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetTilt}
+    >
       <div className="hero-visual-orbit orbit-one" />
       <div className="hero-visual-orbit orbit-two" />
       <div className="hero-visual-core">
+        <span className="hero-core-ripple" />
+        <span className="hero-core-ripple hero-core-ripple-delay" />
         <Icon size={34} strokeWidth={1.6} />
       </div>
-      <div className="hero-visual-grid">
+      <div className="hero-visual-grid" ref={gridRef}>
         {tiles.map(([name, detail], index) => (
           <div
             className="hero-visual-tile"

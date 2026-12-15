@@ -1,10 +1,12 @@
 // Refer a candidate — one form for B2C Internship and Training.
 // GET /candidates/form-options, POST /candidates (draft or submit), PATCH /candidates/:id,
 // POST /candidates/:id/submit, POST /candidates/:id/documents/:kind (files), GET /ifsc/:code.
+// The division is no longer asked: every referral goes in as "B2C Internship".
 // Who referred, franchisor, state and district are set by the server from the login.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import SearchSelect from "../components/SearchSelect";
+import { INTERN_TECHNOLOGIES, programsFor } from "../../../data/internshipOptions";
 import {
   useCreateCandidateMutation,
   useDeleteDraftMutation,
@@ -29,9 +31,9 @@ const DOCS = [
 ];
 const EMPTY = {
   name: "", dob: "", gender: "", email: "", phone: "", whatsapp: "", sameWa: true,
-  technology: "", program: "", customDuration: false, durationMonths: 12, division: "B2C Internship",
+  technology: INTERN_TECHNOLOGIES[0], program: programsFor(INTERN_TECHNOLOGIES[0])[0].name, customDuration: false, durationMonths: programsFor(INTERN_TECHNOLOGIES[0])[0].months, division: "B2C Internship",
   aadhaar: "", pan: "", panName: "", bankName: "", holder: "", account: "", ifsc: "",
-  tenure: 18, emiSameAsBank: true, emiBankName: "", emiAccount: "", emiIfsc: "",
+  tenure: 18,
   candidateFee: "", otherCharges: "", consent: false, state: "", district: "",
 };
 const err = { color: "#b42318", fontSize: "12px", marginTop: "4px" };
@@ -105,9 +107,6 @@ export default function ReferralForm() {
     if (!opts) return;
     setF((v) => ({
       ...v,
-      technology: v.technology || opts.technologies[0] || "",
-      program: v.program || opts.programs[0]?.name || "",
-      durationMonths: v.durationMonths || opts.programs[0]?.months || 12,
       tenure: v.tenure || opts.emi.noCostMaxMonths,
       candidateFee: v.candidateFee === "" ? opts.fees.candidateFee : v.candidateFee,
       otherCharges: v.otherCharges === "" ? opts.fees.otherCharges : v.otherCharges,
@@ -122,10 +121,10 @@ export default function ReferralForm() {
       ...v,
       name: draft.name, dob: draft.dob ? String(draft.dob).slice(0, 10) : "", gender: draft.gender, email: draft.email,
       phone: draft.phone, whatsapp: draft.whatsapp, sameWa: !draft.whatsapp || draft.whatsapp === draft.phone,
-      technology: draft.technology || v.technology, program: draft.program || v.program, customDuration: draft.customDuration, durationMonths: draft.durationMonths, division: draft.division || v.division,
+      technology: draft.technology || v.technology, program: draft.program || v.program, customDuration: false, durationMonths: draft.durationMonths || v.durationMonths, division: draft.division || v.division,
       aadhaar: draft.identity.aadhaar || "", pan: draft.identity.pan || "", panName: draft.identity.panName || "",
       bankName: draft.bank.bankName || "", holder: draft.bank.holder || "", account: draft.bank.account || "", ifsc: draft.bank.ifsc || "",
-      tenure: draft.fees?.tenure || v.tenure, emiSameAsBank: draft.emiBank.sameAsBank !== false, emiBankName: draft.emiBank.bankName || "", emiAccount: draft.emiBank.account || "", emiIfsc: draft.emiBank.ifsc || "",
+      tenure: draft.fees?.tenure || v.tenure,
       candidateFee: draft.fees?.candidateFee ?? v.candidateFee, otherCharges: draft.fees?.otherCharges ?? v.otherCharges, consent: draft.consent,
       state: draft.state || v.state, district: draft.district || v.district,
     }));
@@ -147,9 +146,17 @@ export default function ReferralForm() {
       if (k === "sameWa" && v) next.whatsapp = x.phone;
       if (k === "name" && (!x.panName || x.panName === x.name.toUpperCase())) next.panName = String(v).toUpperCase();
       if (k === "name" && (!x.holder || x.holder === x.name.toUpperCase())) next.holder = String(v).toUpperCase();
+      if (k === "technology") {
+        // the plan list depends on the technology: keep the same plan type, else the first one
+        const plans = programsFor(v);
+        const wasIdx = programsFor(x.technology).findIndex((pp) => pp.name === x.program);
+        const p = plans[wasIdx >= 0 ? wasIdx : 0];
+        next.program = p.name;
+        next.durationMonths = p.months;
+      }
       if (k === "program") {
-        const p = opts?.programs.find((pp) => pp.name === v);
-        if (p && !x.customDuration) next.durationMonths = p.months;
+        const p = programsFor(x.technology).find((pp) => pp.name === v);
+        if (p) next.durationMonths = p.months;
       }
       return next;
     });
@@ -178,11 +185,10 @@ export default function ReferralForm() {
   const body = () => {
     const b = {
       name: f.name, dob: f.dob || null, gender: f.gender, email: f.email, phone: f.phone, whatsapp: f.sameWa ? f.phone : f.whatsapp,
-      technology: f.technology, program: f.program, customDuration: f.customDuration, durationMonths: Number(f.durationMonths), division: f.division,
+      technology: f.technology, program: f.program, customDuration: false, durationMonths: Number(f.durationMonths), division: f.division,
       aadhaar: f.aadhaar, pan: f.pan, panName: f.panName, bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc,
-      tenure: Number(f.tenure), emiSameAsBank: f.emiSameAsBank, consent: f.consent,
+      tenure: Number(f.tenure), emiSameAsBank: true, consent: f.consent,
     };
-    if (!f.emiSameAsBank) Object.assign(b, { emiBankName: f.emiBankName, emiAccount: f.emiAccount, emiIfsc: f.emiIfsc });
     if (opts?.fees.editable) Object.assign(b, { candidateFee: Number(f.candidateFee), otherCharges: Number(f.otherCharges) });
     if (opts?.referrer.pickDistrict && f.state && f.district) Object.assign(b, { state: f.state, district: f.district });
     return b;
@@ -254,7 +260,7 @@ export default function ReferralForm() {
 
   const steps = useMemo(() => {
     const p1 = f.name && f.email && f.phone && f.dob && f.gender;
-    const p2 = f.technology && f.program && f.division;
+    const p2 = f.technology && f.program;
     const p3 = (f.aadhaar && f.pan) && DOCS.every(([k]) => ["Uploaded", "Verified"].includes(docs[k]?.status));
     const p4 = f.bankName && f.holder && f.account && f.ifsc;
     const p5 = f.tenure && f.consent;
@@ -263,12 +269,19 @@ export default function ReferralForm() {
     return done.map((d, i) => (d ? "done" : i === first ? "now" : "todo"));
   }, [f, docs]);
 
+  const techOptions = INTERN_TECHNOLOGIES.includes(f.technology) || !f.technology ? INTERN_TECHNOLOGIES : [f.technology, ...INTERN_TECHNOLOGIES];
+  const programOptions = programsFor(f.technology);
+  if (f.program && !programOptions.some((p) => p.name === f.program)) programOptions.unshift({ name: f.program, months: f.durationMonths });
+
   if (optsError) return <Page crumb="Refer a Candidate"><ErrorBox error={optsError} onRetry={refetch} /></Page>;
   if (!opts) return <Page crumb="Refer a Candidate"><Loading rows={8} /></Page>;
   const ref = opts.referrer;
   const roleWord = { franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator", admin: "CLC team", superadmin: "CLC team" }[ref.type] || ref.type;
 
   return (
+    <Page crumb={ref.type === "student" ? "Refer a Student" : "Refer a Candidate"} maxWidth="1080px" search={false}>
+    <Page crumb="Refer a Candidate" search={false}>
+
     <Page crumb="Refer a Candidate" maxWidth="1080px" search={false}>
       <div className="cr-hrow">
         <div>
@@ -348,47 +361,14 @@ export default function ReferralForm() {
         <div className="cr-ch"><h2>2 · Internship &amp; program details</h2><span className={`cr-bdg ${steps[1] === "done" ? "cr-s-ok" : "cr-s-gr"}`}>{steps[1] === "done" ? "Complete" : "Required"}</span></div>
         <div className="cr-f2">
           <div>
-            <SearchSelect id="tech" label="Internship technology *" options={opts.technologies} value={f.technology} onChange={(v) => set("technology")(v)} placeholder="Search technology…" />
+            <SearchSelect id="tech" label="Internship technology *" options={techOptions} value={f.technology} onChange={(v) => set("technology")(v)} placeholder="Search technology…" />
             <FieldError e={errors.technology} />
-            <div className="cr-hint">List comes from the CLC internship website.</div>
+            <div className="cr-hint">Pick the InternX track; the program plans below follow it.</div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            <div>
-              <label className="cr-lbl" htmlFor="program">Program name *</label>
-              <select id="program" className="cr-inp" value={f.program} onChange={set("program")}>{opts.programs.map((p) => <option key={p.name}>{p.name}</option>)}</select>
-              <FieldError e={errors.program} />
-            </div>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="cr-lbl">Program duration *</legend>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px" }}>
-                <label htmlFor="d1" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px" }}>
-                  <input id="d1" type="radio" name="dur" checked={!f.customDuration} onChange={() => setF((x) => ({ ...x, customDuration: false, durationMonths: opts.programs.find((p) => p.name === x.program)?.months || 12 }))} style={{ accentColor: "#0f766e", marginTop: "2px" }} />
-                  <span><b style={{ fontSize: "13.5px" }}>{opts.programs.find((p) => p.name === f.program)?.months || 12} months</b><span className="cr-sm2">Default for this program</span></span>
-                </label>
-                <label htmlFor="d2" className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "flex-start", padding: "12px", borderRadius: "12px" }}>
-                  <input id="d2" type="radio" name="dur" checked={f.customDuration} onChange={() => setF((x) => ({ ...x, customDuration: true, durationMonths: opts.customDurations[0] }))} style={{ accentColor: "#0f766e", marginTop: "2px" }} />
-                  <span style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                    <b style={{ fontSize: "13.5px" }}>Custom</b>
-                    {f.customDuration ? (
-                      <select aria-label="Custom duration" className="cr-sel" style={{ minHeight: "30px" }} value={f.durationMonths} onChange={set("durationMonths")}>{opts.customDurations.map((m) => <option key={m} value={m}>{m} months</option>)}</select>
-                    ) : (
-                      <span className="cr-sm2">{opts.customDurations.join(", ")} months</span>
-                    )}
-                  </span>
-                </label>
-              </div>
-              <FieldError e={errors.durationMonths} />
-            </fieldset>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="cr-lbl">Division *</legend>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px" }}>
-                {opts.divisions.map((dv, i) => (
-                  <label key={dv} htmlFor={`v${i + 1}`} className="cr-rc" style={{ display: "flex", gap: "10px", alignItems: "center", padding: "0 12px", minHeight: "44px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 600 }}>
-                    <input id={`v${i + 1}`} type="radio" name="div" checked={f.division === dv} onChange={() => set("division")(dv)} style={{ accentColor: "#0f766e" }} />{dv}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+          <div>
+            <label className="cr-lbl" htmlFor="program">Program name *</label>
+            <select id="program" className="cr-inp" value={f.program} onChange={set("program")}>{programOptions.map((p) => <option key={p.name}>{p.name}</option>)}</select>
+            <FieldError e={errors.program} />
           </div>
         </div>
       </section>
@@ -489,14 +469,6 @@ export default function ReferralForm() {
                 </span>
               </div>
             )}
-          </div>
-        )}
-        <label htmlFor="sb" style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "14px", fontSize: "12.5px", color: "#3e4c59" }}><input id="sb" type="checkbox" checked={f.emiSameAsBank} onChange={set("emiSameAsBank")} style={{ accentColor: "#0f766e" }} />EMI bank is the same as the bank details in step 4</label>
-        {!f.emiSameAsBank && (
-          <div className="cr-f3" style={{ marginTop: "12px" }}>
-            <div><label className="cr-lbl" htmlFor="eb">EMI bank name</label><input id="eb" className="cr-inp" value={f.emiBankName} onChange={set("emiBankName")} /></div>
-            <Secret id="ea" label="EMI bank account number" value={f.emiAccount} onChange={set("emiAccount")} inputMode="numeric" error={errors.emiAccount} />
-            <div><label className="cr-lbl" htmlFor="ei">EMI bank IFSC</label><input id="ei" className="cr-inp cr-mask" value={f.emiIfsc} onChange={(e) => set("emiIfsc")({ target: { value: e.target.value.toUpperCase(), type: "text" } })} /><FieldError e={errors.emiIfsc} /></div>
           </div>
         )}
       </section>

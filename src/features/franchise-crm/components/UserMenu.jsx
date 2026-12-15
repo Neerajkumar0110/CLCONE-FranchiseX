@@ -4,6 +4,7 @@ import { useAuth } from "../../../store/hooks";
 import { useLogoutAllMutation } from "../../../store/api/franchisexApi";
 import { useDispatch } from "react-redux";
 import { loggedOut } from "../../../store/slices/authSlice";
+import { initialsOf, useAvatar } from "../avatar";
 
 // The round avatar in each screen's top bar: the signed-in user + account menu.
 export default function UserMenu() {
@@ -15,13 +16,7 @@ export default function UserMenu() {
   const [busy, setBusy] = useState(false);
   const box = useRef(null);
   const name = user?.fullName || user?.email || "";
-  const letters =
-    name
-      .split(/[\s@.]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join("") || "?";
+  const avatar = useAvatar(user);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -52,7 +47,7 @@ export default function UserMenu() {
   return (
     <div className="cr-um" ref={box}>
       <button type="button" className="cr-umb" aria-haspopup="menu" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen((v) => !v)}>
-        <span className="cr-av">{letters}</span>
+        <span className="cr-av" style={{ overflow: "hidden" }}>{avatar.src ? <img src={avatar.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initialsOf(user)}</span>
       </button>
       {open && (
         <div className="cr-ump" role="menu">
