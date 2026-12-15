@@ -17,7 +17,6 @@ import {
   ChevronDown,
   ClipboardList,
   BarChart3,
-  GraduationCap,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { noticeCleared } from "../../store/slices/authSlice";
@@ -114,8 +113,9 @@ export default function TopBar() {
     setAuthView(view);
     setLoginOpen(true);
   };
-  // Automatically show login when an unauthenticated
-  // visitor opens the website.
+  // A visitor sees the normal home page — the login opens from the Login button
+  // (user ask 2026-12-12). It opens by itself only to show a message from the
+  // auth slice ("Your session has ended…", "You have signed out.").
   useEffect(() => {
     if (!authReady) return;
 
@@ -124,8 +124,8 @@ export default function TopBar() {
       return;
     }
 
-    // "You have signed out." / "Your session has ended…" from the auth slice
-    setNotice(authNotice || "");
+    if (!authNotice) return;
+    setNotice(authNotice);
     if (authNotice) dispatch(noticeCleared());
     resetOtpState();
     setAuthView("login");
@@ -518,18 +518,6 @@ export default function TopBar() {
                   >
                     <Handshake size={17} /> Associate
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "student"}
-                    className={accountType === "student" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("student");
-                      setNotice("");
-                    }}
-                  >
-                    <GraduationCap size={17} /> Student
-                  </button>
                 </div>
               )}
 
@@ -755,7 +743,6 @@ export default function TopBar() {
               )}
               {step === "details" && (
                 <p className="member-help">
-<<<<<<< Updated upstream
                   {accountType === "franchisor"
                     ? "Franchisor"
                     : accountType === "collaborator"
@@ -763,9 +750,9 @@ export default function TopBar() {
                       : accountType === "student"
                         ? "Student"
                         : "Franchisee"}{" "}
-=======
                   {accountType === "collaborator" ? "Associate" : "Franchisee"}{" "}
->>>>>>> Stashed changes
+
+                      : "Franchisee"}{" "}
                   account access. Contact admin if you need help.
                 </p>
               )}

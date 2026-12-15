@@ -1,4 +1,4 @@
-// Earnings / My Incentives / Payment History — GET /earnings (own referrals only)
+// Earnings / Payment History — GET /earnings (own referrals only)
 import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { useGetEarningsQuery } from "../../../store/api/crmApi";
@@ -20,10 +20,10 @@ export default function Earnings() {
   }, [history, d]);
   const earned = d ? d.items.filter((c) => c.incentive?.status) : [];
   return (
-    <Page crumb={history ? "Payment History" : role === "student" ? "My Incentives" : "Earnings"}>
-      <Head title={history ? "Payment history" : role === "student" ? "My incentives" : "Earnings"} sub={d?.rule}>
+    <Page crumb={history ? "Payment History" : "Earnings"}>
+      <Head title={history ? "Payment history" : "Earnings"} sub={d?.rule}>
         <button type="button" className="cr-btn" disabled={dl.busy} onClick={() => dl.run("/reports/export/payouts", "payouts.csv")}>{dl.busy ? "Downloading…" : "Download CSV"}</button>
-        <Link to="/account/referral-form" className="cr-btn cr-p">{role === "student" ? "Refer a Student" : "Refer a candidate"}</Link>
+        <Link to="/account/referral-form" className="cr-btn cr-p">Refer a candidate</Link>
       </Head>
       <ErrorBox error={error} onRetry={refetch} />
       {!d && !error && <Loading rows={4} />}

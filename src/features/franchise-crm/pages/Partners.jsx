@@ -1,4 +1,4 @@
-// Franchisor / Franchisee / Collaborator / Student management + Users & Roles.
+// Franchisor / Franchisee / Collaborator management + Users & Roles.
 // GET /partners?type (admin: everyone; franchisor: own network), PATCH /partners/:id (admin;
 // role changes only for a Super Admin).
 import { useState } from "react";
@@ -8,12 +8,11 @@ import { useAuth } from "../../../store/hooks";
 import { Badge, Empty, ErrorBox, Head, Modal, Page, Pager, dayY, inrShort, num, query, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
 
-const TITLE = { franchisor: "Franchisor Management", franchisee: "Franchisee Management", collaborator: "Collaborator Management", student: "Student Referral", admin: "Users & Roles" };
+const TITLE = { franchisor: "Franchisor Management", franchisee: "Franchisee Management", collaborator: "Collaborator Management", admin: "Users & Roles" };
 const SUB = {
   franchisor: "Franchisor accounts, their districts and results.",
   franchisee: "Franchisees, their franchisor, district and results.",
   collaborator: "Collaborators and the candidates they referred.",
-  student: "Students who refer friends.",
   admin: "Admin and Super Admin accounts. Give a role from any user's row.",
 };
 
@@ -46,7 +45,7 @@ function EditPartner({ p, canChangeRole, onClose, toast }) {
       <div className="cr-kv2"><span>Email</span><b>{p.email}</b></div>
       <div className="cr-f2">
         <div><label className="cr-lbl" htmlFor="ps">Partner status</label><select id="ps" className="cr-inp" value={f.partnerStatus} onChange={set("partnerStatus")}>{["Onboarding", "Active", "Inactive"].map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div><label className="cr-lbl" htmlFor="pt">Account type</label><select id="pt" className="cr-inp" value={f.accountType} onChange={set("accountType")}>{["franchisor", "franchisee", "collaborator", "student"].map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></div>
+        <div><label className="cr-lbl" htmlFor="pt">Account type</label><select id="pt" className="cr-inp" value={f.accountType} onChange={set("accountType")}>{["franchisor", "franchisee", "collaborator"].map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></div>
         {canChangeRole && <div><label className="cr-lbl" htmlFor="pr">Role</label><select id="pr" className="cr-inp" value={f.role} onChange={set("role")}><option value="user">User</option><option value="admin">Admin</option><option value="superadmin">Super Admin</option></select></div>}
         {p.accountType === "franchisee" && (
           <div><label className="cr-lbl" htmlFor="pf">Franchisor</label><select id="pf" className="cr-inp" value={f.franchisorId || ""} onChange={set("franchisorId")}><option value="">None</option>{(frs || []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>

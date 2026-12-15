@@ -235,7 +235,7 @@ export default function CandidateDetails() {
         </div>
         <div className="cr-acts">
           {admin && c.stage !== "Documents Pending" && c.stage !== "Admitted" && c.stage !== "Rejected" && <button type="button" className="cr-btn" onClick={() => setModal({ type: "stage", preset: "Documents Pending" })}>Request documents</button>}
-          {!admin && c.stage === "Documents Pending" && role !== "student" && role !== "collaborator" && (
+          {!admin && c.stage === "Documents Pending" && role !== "collaborator" && (
             <button type="button" className="cr-btn" disabled={reminding} onClick={async () => { try { const r = await remind({ id: c.id }).unwrap(); toast.show(r.sent ? "Reminder sent." : "Reminder saved on the timeline."); } catch (e) { toast.error(e); } }}>Send reminder</button>
           )}
           <button type="button" className="cr-btn" onClick={() => setTab("notes")}>Add note</button>
@@ -248,7 +248,7 @@ export default function CandidateDetails() {
       <div role="tablist" aria-label="Candidate sections" style={{ display: "flex", flexWrap: "wrap", gap: "6px", borderBottom: "1px solid #e2e8f0" }}>
         <button type="button" role="tab" aria-selected={tab === "overview"} onClick={() => setTab("overview")} style={tab === "overview" ? TAB_ON : TAB_OFF}>Overview</button>
         <button type="button" role="tab" aria-selected={tab === "documents"} onClick={() => setTab("documents")} style={tab === "documents" ? TAB_ON : TAB_OFF}>Documents ({docCount}/3)</button>
-        {role !== "collaborator" && role !== "student" && <Link to={`/account/fees/${c.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: "40px", padding: "0 14px", color: "#3e4c59", fontWeight: 600 }}>Fees &amp; EMI</Link>}
+        {role !== "collaborator" && <Link to={`/account/fees/${c.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: "40px", padding: "0 14px", color: "#3e4c59", fontWeight: 600 }}>Fees &amp; EMI</Link>}
         <button type="button" role="tab" aria-selected={tab === "timeline"} onClick={() => setTab("timeline")} style={tab === "timeline" ? TAB_ON : TAB_OFF}>Timeline</button>
         <button type="button" role="tab" aria-selected={tab === "notes"} onClick={() => setTab("notes")} style={tab === "notes" ? TAB_ON : TAB_OFF}>Notes ({c.notes.length})</button>
       </div>
@@ -306,7 +306,7 @@ export default function CandidateDetails() {
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
                 {c.franchisor && <span style={{ padding: "8px 12px", borderRadius: "10px", background: "#fef0e6", color: "#93370d", fontSize: "12.5px", fontWeight: 700 }}>Franchisor · {c.franchisor}</span>}
                 {c.franchisee && <span style={{ padding: "8px 12px", borderRadius: "10px", background: "#e8eefd", color: "#1e3a8a", fontSize: "12.5px", fontWeight: 700 }}>Franchisee · {c.franchisee}</span>}
-                {(c.collaborator || c.student) && <span style={{ padding: "8px 12px", borderRadius: "10px", background: "#f1f5f9", color: "#3e4c59", fontSize: "12.5px", fontWeight: 700 }}>{c.collaborator ? `Collaborator · ${c.collaborator}` : `Student · ${c.student}`}</span>}
+                {c.collaborator && <span style={{ padding: "8px 12px", borderRadius: "10px", background: "#f1f5f9", color: "#3e4c59", fontSize: "12.5px", fontWeight: 700 }}>{`Collaborator · ${c.collaborator}`}</span>}
                 <span style={{ padding: "8px 12px", borderRadius: "10px", background: "#e6f4f2", color: "#0b5f58", fontSize: "12.5px", fontWeight: 700 }}>Candidate · {c.name}</span>
               </div>
               <div className="cr-g2" style={{ gap: "0 24px" }}>
@@ -314,7 +314,6 @@ export default function CandidateDetails() {
                   <div className="cr-kv2"><span>Referred by</span><b>{c.referrer.name}</b></div>
                   <div className="cr-kv2"><span>Referral type</span><b style={{ textTransform: "capitalize" }}>{c.referrer.type === "admin" ? "CLC team" : c.referrer.type}</b></div>
                   <div className="cr-kv2"><span>Collaborator</span><b style={c.collaborator ? undefined : { color: "#5b6b79" }}>{c.collaborator || "—"}</b></div>
-                  <div className="cr-kv2"><span>Student referrer</span><b style={c.student ? undefined : { color: "#5b6b79" }}>{c.student || "—"}</b></div>
                 </div>
                 <div>
                   <div className="cr-kv2"><span>State</span><b>{c.state || "—"}</b></div>
@@ -325,7 +324,7 @@ export default function CandidateDetails() {
               </div>
             </section>
             <section className="cr-cd">
-              <div className="cr-ch"><h2>Fees summary</h2>{role !== "collaborator" && role !== "student" && <MoreLink to={`/account/fees/${c.id}`}>Open fees →</MoreLink>}</div>
+              <div className="cr-ch"><h2>Fees summary</h2>{role !== "collaborator" && <MoreLink to={`/account/fees/${c.id}`}>Open fees →</MoreLink>}</div>
               <div className="cr-k4" style={{ gap: "10px" }}>
                 <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">Total payable</span><span className="cr-kv" style={{ fontSize: "20px" }}>{inr(c.fees.finalPayable)}</span></div>
                 <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">Paid</span><span className="cr-kv" style={{ fontSize: "20px" }}>{inr(c.paidAmount)}</span></div>

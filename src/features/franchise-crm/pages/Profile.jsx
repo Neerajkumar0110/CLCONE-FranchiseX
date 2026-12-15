@@ -84,7 +84,7 @@ export default function Profile() {
     setEditing(false);
   };
   if (!user) return null;
-  const payout = role === "collaborator" || role === "student";
+  const payout = role === "collaborator";
   return (
     <Page crumb={user.fullName || "Profile"} search={false}>
       <div className="cr-hrow">
@@ -137,7 +137,7 @@ export default function Profile() {
           </div>
           <div style={{ marginTop: "14px" }}><label className="cr-lbl" htmlFor="bio">About</label><textarea id="bio" className="cr-inp" rows={3} style={{ padding: "10px 12px" }} value={f.bio || ""} onChange={set("bio")} /></div>
         </section>
-        {role !== "student" && (
+        {(
           <section className="cr-cd">
             <div className="cr-ch"><h2>Business details</h2></div>
             <div className="cr-f3">

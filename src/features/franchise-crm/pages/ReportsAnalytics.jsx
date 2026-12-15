@@ -5,8 +5,8 @@ import { useAuth } from "../../../store/hooks";
 import { Empty, ErrorBox, Head, HBars, Loading, Page, num, query, useDownload, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
 
-const COLORS = { franchisee: "#0b4f49", franchisor: "#1f857b", collaborator: "#5fb3aa", student: "#a8dad3", admin: "#94a3b8" };
-const NAMES = { franchisee: "Franchisees", franchisor: "Franchisors", collaborator: "Collaborators", student: "Students", admin: "CLC team" };
+const COLORS = { franchisee: "#0b4f49", franchisor: "#1f857b", collaborator: "#5fb3aa", admin: "#94a3b8" };
+const NAMES = { franchisee: "Franchisees", franchisor: "Franchisors", collaborator: "Collaborators", admin: "CLC team" };
 
 export default function ReportsAnalytics() {
   const { user } = useAuth();
@@ -20,8 +20,8 @@ export default function ReportsAnalytics() {
   const last = r?.monthly.at(-1);
   const saved = [
     ["Monthly admissions by district", "/reports/export/admissions-by-district", true],
-    ["Outstanding fees & EMI ageing", "/reports/export/fees-ageing", role !== "collaborator" && role !== "student"],
-    ["Referral payouts (collaborators, students)", "/reports/export/payouts", isAdminRole(role)],
+    ["Outstanding fees & EMI ageing", "/reports/export/fees-ageing", role !== "collaborator"],
+    ["Referral payouts (collaborators)", "/reports/export/payouts", isAdminRole(role)],
     ["Documents pending > 3 days", "/reports/export/documents-pending", true],
     ["All referrals (current filters)", `/candidates/export.csv${query({ state: f.state })}`, true],
   ].filter((x) => x[2]);

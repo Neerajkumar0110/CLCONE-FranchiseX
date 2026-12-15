@@ -6,7 +6,6 @@ const I = {
   franchisor: "M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4",
   franchisee: "M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M9 20v-6h6v6",
   collab: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-  student: "M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5",
   map: "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   refer: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M19 8v6M22 11h-6",
   list: "M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01",
@@ -23,8 +22,12 @@ const I = {
   log: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
 };
 
-/** The user's role for menus: superadmin / admin / franchisor / franchisee / collaborator / student. */
-export const roleOf = (user) => (user && ["admin", "superadmin"].includes(user.role) ? user.role : user?.accountType || "franchisee");
+/** The user's role for menus: superadmin / admin / franchisor / franchisee / collaborator. */
+export const roleOf = (user) => {
+  if (user && ["admin", "superadmin"].includes(user.role)) return user.role;
+  const t = user?.accountType || "franchisee";
+  return t === "student" ? "collaborator" : t; // the old Student type acts as Collaborator
+};
 export const isAdminRole = (r) => r === "admin" || r === "superadmin";
 
 // [path (under /account), label, icon]
@@ -34,7 +37,6 @@ const ADMIN = [
     ["partners/franchisor", "Franchisor Management", I.franchisor],
     ["partners/franchisee", "Franchisee Management", I.franchisee],
     ["partners/collaborator", "Collaborator Management", I.collab],
-    ["partners/student", "Student Referral", I.student],
     ["districts", "District & State", I.map],
   ]],
   ["REFERRALS & ADMISSIONS", [
@@ -95,20 +97,10 @@ const MENUS = {
       ["profile", "My Profile", I.user],
     ]],
   ],
-  student: [
-    ["STUDENT REFERRAL", [
-      ["student-referral", "Dashboard", I.dash],
-      ["referral-form", "Refer a Student", I.refer],
-      ["tracking", "My Referrals", I.track],
-      ["candidates", "Referral Status", I.list],
-      ["earnings", "My Incentives", I.money],
-      ["profile", "Profile", I.user],
-    ]],
-  ],
 };
 export const menuFor = (role) => MENUS[role] || MENUS.franchisee;
 
-const ALL = ["superadmin", "admin", "franchisor", "franchisee", "collaborator", "student"];
+const ALL = ["superadmin", "admin", "franchisor", "franchisee", "collaborator"];
 const ADMINS = ["superadmin", "admin"];
 /** Which roles may open each screen (direct URL included). */
 export const ROUTE_ROLES = {
@@ -116,7 +108,6 @@ export const ROUTE_ROLES = {
   franchisor: ["franchisor"],
   franchisee: ["franchisee"],
   collaborator: ["collaborator"],
-  "student-referral": ["student"],
   districts: [...ADMINS, "franchisor"],
   partners: [...ADMINS, "franchisor"],
   "referral-form": ALL,
@@ -126,8 +117,8 @@ export const ROUTE_ROLES = {
   tracking: ALL,
   documents: ADMINS,
   fees: [...ADMINS, "franchisor", "franchisee"],
-  earnings: ["collaborator", "student"],
-  payouts: ["collaborator", "student"],
+  earnings: ["collaborator"],
+  payouts: ["collaborator"],
   reports: [...ADMINS, "franchisor", "franchisee"],
   settings: ADMINS,
   audit: ADMINS,
@@ -138,7 +129,7 @@ export const ROUTE_ROLES = {
 export function homeFor(user) {
   const r = roleOf(user);
   if (isAdminRole(r)) return "/account/dashboard";
-  return { franchisor: "/account/franchisor", franchisee: "/account/franchisee", collaborator: "/account/collaborator", student: "/account/student-referral" }[r] || "/account/profile";
+  return { franchisor: "/account/franchisor", franchisee: "/account/franchisee", collaborator: "/account/collaborator" }[r] || "/account/profile";
 }
 
-export const ROLE_LABEL = { superadmin: "Super Admin", admin: "Admin", franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator", student: "Student" };
+export const ROLE_LABEL = { superadmin: "Super Admin", admin: "Admin", franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator" };

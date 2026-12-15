@@ -8,7 +8,7 @@ import { isAdminRole, roleOf } from "../roles";
 
 const CHIP_ON = { background: "#0f766e", borderColor: "#0f766e", color: "#fff" };
 const FLOW = ["New Referral", "Under Review", "Documents Pending", "Verification Pending", "Approved", "Admission in Progress", "Admitted", "Payment Pending", "Payment Completed"];
-const TYPES = [["", "All referral types"], ["franchisor", "Franchisor"], ["franchisee", "Franchisee"], ["collaborator", "Collaborator"], ["student", "Student"], ["admin", "CLC team"]];
+const TYPES = [["", "All referral types"], ["franchisor", "Franchisor"], ["franchisee", "Franchisee"], ["collaborator", "Collaborator"], ["admin", "CLC team"]];
 // referrer / franchisee / franchisor come from "Referrals" links on the partner screens
 const FIELDS = ["q", "stage", "type", "state", "district", "division", "since", "sort", "referrer", "franchisee", "franchisor"];
 
@@ -104,7 +104,7 @@ export default function ReferralTracking() {
   const dl = useDownload(toast);
   const counts = data?.counts || {};
   const chips = [["", `All · ${num(counts.all || 0)}`], ...[...(data?.stages || []), ...(data?.payStatuses || [])].map((s) => [s, `${s} · ${num(counts[s] || 0)}`])];
-  const title = admissions ? "My Admissions" : compact ? (isAdminRole(role) || role === "franchisor" ? "Candidate Management" : role === "student" ? "Referral Status" : "My Candidates") : isAdminRole(role) || role === "franchisor" ? "Referral Tracking" : "My Referrals";
+  const title = admissions ? "My Admissions" : compact ? (isAdminRole(role) || role === "franchisor" ? "Candidate Management" : "My Candidates") : isAdminRole(role) || role === "franchisor" ? "Referral Tracking" : "My Referrals";
   const stateOptions = isAdminRole(role) ? (states || []).map((s) => s.state) : [...new Set((data?.items || []).map((c) => c.state).filter(Boolean))];
 
   return (
@@ -190,7 +190,7 @@ export default function ReferralTracking() {
           ) : (
             <table className="cr-tbl" style={{ minWidth: "1700px" }} aria-busy={isFetching}>
               <thead><tr>
-                <th scope="col" style={{ width: "7%" }}>Candidate ID</th><th scope="col" style={{ width: "8%" }}>Candidate</th><th scope="col" style={{ width: "8%" }}>Referred by</th><th scope="col" style={{ width: "6%" }}>Type</th><th scope="col" style={{ width: "8%" }}>Franchisor</th><th scope="col" style={{ width: "8%" }}>Franchisee</th><th scope="col" style={{ width: "7%" }}>Collaborator</th><th scope="col" style={{ width: "7%" }}>Student referrer</th><th scope="col" style={{ width: "6%" }}>State</th><th scope="col" style={{ width: "6%" }}>District</th><th scope="col" style={{ width: "6%" }}>Division</th><th scope="col" style={{ width: "9%" }}>Program</th><th scope="col" style={{ width: "5%" }}>Submitted</th><th scope="col" style={{ width: "5%" }}>Status</th><th scope="col" style={{ width: "4%" }}>Payment</th>
+                <th scope="col" style={{ width: "7%" }}>Candidate ID</th><th scope="col" style={{ width: "8%" }}>Candidate</th><th scope="col" style={{ width: "8%" }}>Referred by</th><th scope="col" style={{ width: "6%" }}>Type</th><th scope="col" style={{ width: "8%" }}>Franchisor</th><th scope="col" style={{ width: "8%" }}>Franchisee</th><th scope="col" style={{ width: "7%" }}>Collaborator</th><th scope="col" style={{ width: "6%" }}>State</th><th scope="col" style={{ width: "6%" }}>District</th><th scope="col" style={{ width: "6%" }}>Division</th><th scope="col" style={{ width: "9%" }}>Program</th><th scope="col" style={{ width: "5%" }}>Submitted</th><th scope="col" style={{ width: "5%" }}>Status</th><th scope="col" style={{ width: "4%" }}>Payment</th>
               </tr></thead>
               <tbody>
                 {data?.items.map((c) => {
@@ -204,7 +204,6 @@ export default function ReferralTracking() {
                       <td style={s}>{c.franchisor || "—"}</td>
                       <td style={s}>{c.franchisee || "—"}</td>
                       <td style={s}>{c.collaborator || "—"}</td>
-                      <td style={s}>{c.student || "—"}</td>
                       <td style={s}>{c.state || "—"}</td>
                       <td style={s}>{c.district || "—"}</td>
                       <td style={s}>{c.division === "Training" ? "Training" : "B2C"}</td>
@@ -215,8 +214,8 @@ export default function ReferralTracking() {
                     </tr>
                   );
                 })}
-                {data && !data.items.length && <Empty cols={15}>No records match these filters.</Empty>}
-                {!data && !error && <Empty cols={15}>Loading…</Empty>}
+                {data && !data.items.length && <Empty cols={14}>No records match these filters.</Empty>}
+                {!data && !error && <Empty cols={14}>Loading…</Empty>}
               </tbody>
             </table>
           )}
