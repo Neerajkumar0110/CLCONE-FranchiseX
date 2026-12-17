@@ -10,6 +10,12 @@ import {
 
 const PAGES = [
   {
+    title: "About Us",
+    type: "Page",
+    to: "/about",
+    keywords: ["about", "about us", "company", "mission", "vision", "values", "partner", "partner with us", "who we are", "offices"],
+  },
+  {
     title: "Home",
     type: "Page",
     to: "/",
@@ -37,7 +43,7 @@ const PAGES = [
   {
     title: "Become a Franchisee",
     type: "Form",
-    to: "/franchise",
+    to: "/list-your-business",
     keywords: [
       "become a franchisee",
       "become franchise",
@@ -53,7 +59,7 @@ const PAGES = [
   {
     title: "List Your Business",
     type: "Form",
-    to: "/list-your-brand",
+    to: "/list-your-business",
     keywords: [
       "list your business",
       "list your brand",

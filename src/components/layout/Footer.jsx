@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import logo from "../../assets/logo.png";
+import Logo from "../common/Logo";
 import { SITE } from "../../config/site";
 export default function Footer() {
   return (
@@ -7,7 +7,7 @@ export default function Footer() {
       <div className="wrap">
         <div className="fg">
           <div>
-            <img src={logo} alt={SITE.name} style={{ height: 50 }} />
+            <Logo className="clc-logo-footer" />
             <p>
               Connecting learners, entrepreneurs and top franchise brands across
               India.
@@ -18,12 +18,11 @@ export default function Footer() {
             <Link to="/franchise">All Franchises</Link>
             <Link to="/franchise">Top Brands</Link>
             <Link to="/services">Industries</Link>
-            <Link to="/franchise">Become a Franchisee</Link>
-            <Link to="/list-your-brand">List Your Brand</Link>
+            <Link to="/list-your-business">List Your Business</Link>
           </div>
           <div>
             <h4>Company</h4>
-            <Link to="/">About Us</Link>
+            <Link to="/about">About Us</Link>
             <Link to="/services">Services</Link>
             <Link to="/contact">Contact</Link>
             <a href="https://www.careerlabconsulting.com/privacy-policy">

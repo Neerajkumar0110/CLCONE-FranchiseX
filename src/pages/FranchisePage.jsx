@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { filterFranchises } from "../hooks/useFranchiseFilter";
 import Franchises from "../components/sections/Franchises";
@@ -8,20 +7,13 @@ import ListYourBrand from "./ListYourBrand";
 import franchiseBanner from "../assets/franchise-banner-illustration.svg";
 
 /**
- * Franchise page.
- * The applicant question is asked straight away (no "Become a Franchisee"
- * button): Individual is selected by default and shows the individual form;
- * choosing Entity swaps in the entity (brand) form. The franchise listings
- * follow below the form.
+ * Franchise listings (also the destination of search). No forms here:
+ * applications are made from the "List Your Business" page.
  */
 export default function FranchisePage({ results }) {
   const [params] = useSearchParams();
   const urlSearch = params.get("search");
   const list = urlSearch ? filterFranchises(urlSearch) : results;
-  // Individual by default; /franchise?type=entity opens the Entity form directly.
-  const [applicantType, setApplicantType] = useState(
-    params.get("type") === "entity" ? "entity" : "single",
-  );
 
   return (
     <div className="inner-page">
@@ -30,8 +22,7 @@ export default function FranchisePage({ results }) {
           <span>BUILD WITH US</span>
           <h1>Premium Franchise Opportunities</h1>
           <p>
-            Tell us how you would like to apply and take the next step with
-            Career Lab Consulting.
+            Verified, established brands with proven business models.
           </p>
         </div>
         <div className="inner-page-intro-art">

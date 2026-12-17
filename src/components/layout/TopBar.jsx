@@ -4,7 +4,7 @@ import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
 import { errorText } from "../../store/api/franchisexApi";
 import { PinStatus, usePincodeLookup } from "../../hooks/usePincodeLookup";
 import OtpInput from "../auth/OtpInput";
-import companyLogo from "../../assets/logo.png";
+import Logo from "../common/Logo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   UserRound,
@@ -21,6 +21,8 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { noticeCleared } from "../../store/slices/authSlice";
 import { REGISTER_FRANCHISE_TYPES } from "../../data/formOptions";
+import MultiSelectDropdown from "../forms/MultiSelectDropdown";
+import { franchiseTypesOf, rememberFranchiseTypes } from "../../features/franchise-crm/franchiseTypes";
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 15;
 
@@ -30,8 +32,8 @@ export default function TopBar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
-  // Franchisee is selected by default.
-  const [accountType, setAccountType] = useState("franchisee");
+  // One sign-in form for everyone; new accounts start as franchisee.
+  const accountType = "franchisee";
   const [authView, setAuthView] = useState("login"); // "login" | "signup"
   const [step, setStep] = useState("details"); // "details" -> "otp"
   const [otp, setOtp] = useState("");
@@ -44,6 +46,7 @@ export default function TopBar() {
   const [city, setCity] = useState("");
   const [stateName, setStateName] = useState("");
   const [country, setCountry] = useState("India");
+  const [franchiseTypes, setFranchiseTypes] = useState([]); // multi-select
   const { status: pinStatus, handlePin } = usePincodeLookup();
   const onPincode = (value) =>
     handlePin(value, (r) => {
@@ -129,7 +132,6 @@ export default function TopBar() {
     if (authNotice) dispatch(noticeCleared());
     resetOtpState();
     setAuthView("login");
-    setAccountType("franchisee");
     setLoginOpen(true);
   }, [authReady, currentUser]);
 
@@ -147,8 +149,7 @@ export default function TopBar() {
       if (authNotice) dispatch(noticeCleared());
       resetOtpState();
       setAuthView("login");
-      setAccountType("franchisee");
-      setLoginOpen(true);
+        setLoginOpen(true);
       navigate(`${location.pathname}${location.search}`, {
         replace: true,
         state: null,
@@ -201,6 +202,11 @@ export default function TopBar() {
     const data = new FormData(event.currentTarget);
     const text = (name) => String(data.get(name) || "").trim();
 
+    if (authView === "signup" && franchiseTypes.length === 0) {
+      setNotice("Select at least one franchise type.");
+      return;
+    }
+
     const details =
       authView === "signup"
         ? {
@@ -215,14 +221,15 @@ export default function TopBar() {
               city: text("city"),
               state: text("state"),
               country: text("country"),
-              franchiseType: text("franchiseType"),
+              franchiseType: franchiseTypes.join(", "),
+              franchiseTypes,
               accountType,
             },
           }
         : {
             flow: "login",
             email: text("identity"),
-            payload: { identity: text("identity"), accountType },
+            payload: { identity: text("identity") },
           };
 
     setSubmitting(true);
@@ -249,6 +256,7 @@ export default function TopBar() {
     try {
       if (pending.flow === "signup") {
         await verifyRegister({ email: pending.payload.email, otp });
+        rememberFranchiseTypes(pending.payload.email, pending.payload.franchiseTypes);
       } else {
         await verifyLogin({ identity: pending.payload.identity, otp });
       }
@@ -306,8 +314,10 @@ export default function TopBar() {
                   </span>
                   <span className="top-account-name">
                     {currentUser.fullName?.split(" ")[0] || "My account"}
-                    <small className="header-account-type">
-                      {ROLE_LABEL[roleOf(currentUser)] || "Member"}
+                    <small className="header-account-type is-franchise">
+                      {franchiseTypesOf(currentUser).join(", ") ||
+                        ROLE_LABEL[roleOf(currentUser)] ||
+                        "Member"}
                     </small>
                   </span>
                   <ChevronDown
@@ -382,8 +392,8 @@ export default function TopBar() {
                 </button>
               </>
             )}
-            <Link className="btn sm" to="/list-your-brand">
-              List Your Franchise
+            <Link className="btn sm" to="/list-your-business">
+              List Your Business
             </Link>
           </div>
         </div>
@@ -471,7 +481,7 @@ export default function TopBar() {
             </aside>
             <div className="member-form-panel">
               <div className="company-brand-row">
-                <img src={companyLogo} alt="Career Lab Consulting logo" />
+                <Logo className="clc-logo-dialog" />
               </div>
               <h2 id="member-title">
                 {step === "otp"
@@ -489,35 +499,13 @@ export default function TopBar() {
               </p>
 
               {step === "details" && (
-                <div
-                  className="member-tabs"
-                  role="tablist"
-                  aria-label="Account type"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "franchisee"}
-                    className={accountType === "franchisee" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("franchisee");
-                      setNotice("");
-                    }}
-                  >
-                    <Store size={17} /> Franchisee
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "collaborator"}
-                    className={accountType === "collaborator" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("collaborator");
-                      setNotice("");
-                    }}
-                  >
-                    <Handshake size={17} /> Associate
-                  </button>
+                <div className="member-welcome" aria-hidden="true">
+                  <span className="member-welcome-dot" />
+                  <div className="member-welcome-lines">
+                    <span>Secure sign-in with a one-time code</span>
+                    <span>No passwords to remember</span>
+                    <span>Your partner dashboard, one step away</span>
+                  </div>
                 </div>
               )}
 
@@ -619,22 +607,13 @@ export default function TopBar() {
                       <label htmlFor="member-franchise-type">
                         Franchise Type
                       </label>
-                      <select
+                      <MultiSelectDropdown
                         id="member-franchise-type"
-                        name="franchiseType"
-                        className="member-select"
-                        defaultValue=""
-                        required
-                      >
-                        <option value="" disabled>
-                          Select franchise type
-                        </option>
-                        {REGISTER_FRANCHISE_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
-                          </option>
-                        ))}
-                      </select>
+                        options={REGISTER_FRANCHISE_TYPES}
+                        value={franchiseTypes}
+                        onChange={setFranchiseTypes}
+                        placeholder="Select franchise types"
+                      />
                     </>
                   ) : (
                     <>
@@ -743,17 +722,7 @@ export default function TopBar() {
               )}
               {step === "details" && (
                 <p className="member-help">
-                  {accountType === "franchisor"
-                    ? "Franchisor"
-                    : accountType === "collaborator"
-                      ? "Collaborator"
-                      : accountType === "student"
-                        ? "Student"
-                        : "Franchisee"}{" "}
-                  {accountType === "collaborator" ? "Associate" : "Franchisee"}{" "}
-
-                      : "Franchisee"}{" "}
-                  account access. Contact admin if you need help.
+                  Need help signing in? Contact our support team.
                 </p>
               )}
 

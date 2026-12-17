@@ -10,13 +10,15 @@ import {
   Handshake,
   BarChart3,
   LogOut,
+  Store,
 } from "lucide-react";
-import logo from "../../assets/logo.png";
+import Logo from "../common/Logo";
 import { NAV_LINKS, SITE } from "../../config/site";
 import { useAuth } from "../../store/hooks";
 import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
 import SiteSearch from "../common/SiteSearch";
 import ProductsMenu from "./ProductsMenu";
+import { franchiseTypesOf } from "../../features/franchise-crm/franchiseTypes";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
   const { user: currentUser, logout } = useAuth();
@@ -58,7 +60,7 @@ export default function Header({ query, onQueryChange }) {
           aria-label={`${SITE.name} home`}
           onClick={() => setOpen(false)}
         >
-          <img src={logo} alt={SITE.name} />
+          <Logo />
         </Link>
 
         <nav className={open ? "open" : ""} aria-label="Main navigation">
@@ -97,6 +99,14 @@ export default function Header({ query, onQueryChange }) {
             ariaLabel="Search services and franchises"
           />
 
+          <Link
+            className="btn header-list-business"
+            to="/list-your-business"
+            onClick={() => setOpen(false)}
+          >
+            <Store size={16} /> List Your Business
+          </Link>
+
           {currentUser ? (
             <div className="header-account-wrap" ref={accountMenuRef}>
               <button
@@ -113,8 +123,8 @@ export default function Header({ query, onQueryChange }) {
                 </span>
                 <span className="header-account-name">
                   {currentUser.fullName?.split(" ")[0] || "My account"}
-                  <small className="header-account-type">
-                    {accountTypeLabel}
+                  <small className="header-account-type is-franchise">
+                    {franchiseTypesOf(currentUser).join(", ") || accountTypeLabel}
                   </small>
                 </span>
                 <ChevronDown

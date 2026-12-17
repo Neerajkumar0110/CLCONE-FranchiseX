@@ -279,10 +279,7 @@ export default function ReferralForm() {
   const roleWord = { franchisor: "Franchisor", franchisee: "Franchisee", collaborator: "Collaborator", admin: "CLC team", superadmin: "CLC team" }[ref.type] || ref.type;
 
   return (
-    <Page crumb={ref.type === "student" ? "Refer a Student" : "Refer a Candidate"} maxWidth="1080px" search={false}>
     <Page crumb="Refer a Candidate" search={false}>
-
-    <Page crumb="Refer a Candidate" maxWidth="1080px" search={false}>
       <div className="cr-hrow">
         <div>
           <h1 className="cr-ttl">Refer a candidate</h1>
