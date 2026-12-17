@@ -19,6 +19,10 @@ const OPTIONS = [
  * Applicant question at the top of the Franchise page.
  * Individual ("single") is selected by default and shows the individual form.
  * Entity shows the entity (brand) form in its place.
+ * Required first question on the Become a Franchisee page.
+ * Individual ("single") -> stays on this page and opens the franchisee form.
+ * Entity  -> parent smoothly switches to the List Your Business form.
+
  */
 export default function ApplicantTypeSelect({ value, onSelect }) {
   return (

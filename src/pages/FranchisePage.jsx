@@ -1,6 +1,9 @@
 import { useSearchParams } from "react-router-dom";
 import { filterFranchises } from "../hooks/useFranchiseFilter";
 import Franchises from "../components/sections/Franchises";
+import ApplicantTypeSelect from "../components/forms/ApplicantTypeSelect";
+import IndividualFranchiseForm from "../components/forms/IndividualFranchiseForm";
+import ListYourBrand from "./ListYourBrand";
 import franchiseBanner from "../assets/franchise-banner-illustration.svg";
 
 /**
@@ -29,6 +32,26 @@ export default function FranchisePage({ results }) {
           />
         </div>
       </div>
+
+      <section className="franchise-apply" aria-label="Franchise application">
+        <div className="formwrap franchise-apply-wrap">
+          <ApplicantTypeSelect
+            value={applicantType}
+            onSelect={setApplicantType}
+          />
+        </div>
+
+        {applicantType === "entity" ? (
+          <div className="franchise-apply-entity" key="entity">
+            <ListYourBrand embedded />
+          </div>
+        ) : (
+          <div className="formwrap franchise-apply-wrap" key="single">
+            <IndividualFranchiseForm />
+          </div>
+        )}
+      </section>
+
       <Franchises results={list} />
     </div>
   );
