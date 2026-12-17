@@ -1,5 +1,6 @@
 import Field from "./Field";
 import CountryPhoneInput from "./CountryPhoneInput";
+import { PinStatus, matchState, usePincodeLookup } from "../../hooks/usePincodeLookup";
 import { QUALIFICATIONS, OCCUPATIONS, STATES } from "../../data/formOptions";
 const EXPERIENCE_INDUSTRIES = [
   "Retail",
@@ -34,6 +35,18 @@ export default function StepContact({ data, onChange, onNext }) {
     e.preventDefault();
     onNext();
   };
+
+  // PIN code first: it fills City, State and Country automatically.
+  const { status: pinStatus, handlePin } = usePincodeLookup();
+  const onPin = (value) =>
+    handlePin(value, ({ pin, city, state, country }) => {
+      onChange("pin", pin);
+      if (city !== undefined) onChange("city", city);
+      if (state !== undefined) onChange("state", matchState(state, STATES) || state);
+      if (country !== undefined) onChange("country", country);
+    });
+  const stateOptions =
+    data.state && !STATES.includes(data.state) ? [...STATES, data.state] : STATES;
 
   return (
     <form onSubmit={submit}>
@@ -91,27 +104,32 @@ export default function StepContact({ data, onChange, onNext }) {
         <Field label="Address">
           <input {...bind("address")} />
         </Field>
+        <Field label="PIN Code">
+          <input
+            inputMode="numeric"
+            pattern="[1-9][0-9]{5}"
+            maxLength={6}
+            autoComplete="postal-code"
+            placeholder="6-digit PIN code"
+            title="6-digit PIN code"
+            value={data.pin}
+            onChange={(e) => onPin(e.target.value)}
+          />
+          <PinStatus status={pinStatus} />
+        </Field>
         <Field label="City" required>
           <input required minLength={2} maxLength={80} {...bind("city")} />
         </Field>
         <Field label="State" required>
           <select required {...bind("state")}>
             <option value="">-- Select --</option>
-            {STATES.map((s) => (
+            {stateOptions.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </Field>
         <Field label="Country">
           <input {...bind("country")} />
-        </Field>
-        <Field label="PIN Code">
-          <input
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            title="6-digit PIN code"
-            {...bind("pin")}
-          />
         </Field>
       </div>
 

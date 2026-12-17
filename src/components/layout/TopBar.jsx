@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../store/hooks";
-import { errorText, useLazyLookupPincodeQuery } from "../../store/api/franchisexApi";
+import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
+import { errorText } from "../../store/api/franchisexApi";
+import { PinStatus, usePincodeLookup } from "../../hooks/usePincodeLookup";
 import OtpInput from "../auth/OtpInput";
-import companyLogo from "../../assets/logo.png";
+import Logo from "../common/Logo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   UserRound,
@@ -18,6 +20,9 @@ import {
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { noticeCleared } from "../../store/slices/authSlice";
+import { REGISTER_FRANCHISE_TYPES } from "../../data/formOptions";
+import MultiSelectDropdown from "../forms/MultiSelectDropdown";
+import { franchiseTypesOf, rememberFranchiseTypes } from "../../features/franchise-crm/franchiseTypes";
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 15;
 
@@ -27,8 +32,8 @@ export default function TopBar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
-  // Franchisee is selected by default.
-  const [accountType, setAccountType] = useState("franchisee");
+  // One sign-in form for everyone; new accounts start as franchisee.
+  const accountType = "franchisee";
   const [authView, setAuthView] = useState("login"); // "login" | "signup"
   const [step, setStep] = useState("details"); // "details" -> "otp"
   const [otp, setOtp] = useState("");
@@ -38,29 +43,18 @@ export default function TopBar() {
   const [submitting, setSubmitting] = useState(false);
   // Sign-up: PIN code fills Location ("City, State"); the user can still edit it.
   const [pincode, setPincode] = useState("");
-  const [cityState, setCityState] = useState("");
-  const [pinStatus, setPinStatus] = useState({ state: "idle", text: "" });
-  const [lookupPincode] = useLazyLookupPincodeQuery();
-  const onPincode = async (value) => {
-    const pin = value.replace(/D/g, "").slice(0, 6);
-    setPincode(pin);
-    if (pin.length < 6) {
-      setPinStatus({ state: "idle", text: "" });
-      return;
-    }
-    if (!/^[1-9]/.test(pin)) {
-      setPinStatus({ state: "error", text: "Enter a valid 6-digit PIN code." });
-      return;
-    }
-    setPinStatus({ state: "loading", text: "Finding your city…" });
-    try {
-      const r = await lookupPincode(pin, true).unwrap();
-      setCityState([r.city, r.state].filter(Boolean).join(", "));
-      setPinStatus({ state: "ok", text: `${r.city}${r.state ? `, ${r.state}` : ""}` });
-    } catch (error) {
-      setPinStatus({ state: "error", text: errorText(error) });
-    }
-  };
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [country, setCountry] = useState("India");
+  const [franchiseTypes, setFranchiseTypes] = useState([]); // multi-select
+  const { status: pinStatus, handlePin } = usePincodeLookup();
+  const onPincode = (value) =>
+    handlePin(value, (r) => {
+      setPincode(r.pin);
+      if (r.city !== undefined) setCity(r.city);
+      if (r.state !== undefined) setStateName(r.state);
+      if (r.country !== undefined) setCountry(r.country);
+    });
   const {
     user: currentUser,
     authReady,
@@ -138,7 +132,6 @@ export default function TopBar() {
     if (authNotice) dispatch(noticeCleared());
     resetOtpState();
     setAuthView("login");
-    setAccountType("franchisee");
     setLoginOpen(true);
   }, [authReady, currentUser]);
 
@@ -156,8 +149,7 @@ export default function TopBar() {
       if (authNotice) dispatch(noticeCleared());
       resetOtpState();
       setAuthView("login");
-      setAccountType("franchisee");
-      setLoginOpen(true);
+        setLoginOpen(true);
       navigate(`${location.pathname}${location.search}`, {
         replace: true,
         state: null,
@@ -210,6 +202,11 @@ export default function TopBar() {
     const data = new FormData(event.currentTarget);
     const text = (name) => String(data.get(name) || "").trim();
 
+    if (authView === "signup" && franchiseTypes.length === 0) {
+      setNotice("Select at least one franchise type.");
+      return;
+    }
+
     const details =
       authView === "signup"
         ? {
@@ -220,14 +217,19 @@ export default function TopBar() {
               email: text("email"),
               phone: text("phone"),
               pincode,
-              location: text("location"),
+              location: [text("city"), text("state")].filter(Boolean).join(", "),
+              city: text("city"),
+              state: text("state"),
+              country: text("country"),
+              franchiseType: franchiseTypes.join(", "),
+              franchiseTypes,
               accountType,
             },
           }
         : {
             flow: "login",
             email: text("identity"),
-            payload: { identity: text("identity"), accountType },
+            payload: { identity: text("identity") },
           };
 
     setSubmitting(true);
@@ -254,6 +256,7 @@ export default function TopBar() {
     try {
       if (pending.flow === "signup") {
         await verifyRegister({ email: pending.payload.email, otp });
+        rememberFranchiseTypes(pending.payload.email, pending.payload.franchiseTypes);
       } else {
         await verifyLogin({ identity: pending.payload.identity, otp });
       }
@@ -311,6 +314,11 @@ export default function TopBar() {
                   </span>
                   <span className="top-account-name">
                     {currentUser.fullName?.split(" ")[0] || "My account"}
+                    <small className="header-account-type is-franchise">
+                      {franchiseTypesOf(currentUser).join(", ") ||
+                        ROLE_LABEL[roleOf(currentUser)] ||
+                        "Member"}
+                    </small>
                   </span>
                   <ChevronDown
                     size={15}
@@ -328,6 +336,9 @@ export default function TopBar() {
                         <strong>
                           {currentUser.fullName || currentUser.email}
                         </strong>
+                        <small>
+                          {ROLE_LABEL[roleOf(currentUser)] || "Member"} account
+                        </small>
                         <small>{currentUser.email}</small>
                       </span>
                     </div>
@@ -381,8 +392,8 @@ export default function TopBar() {
                 </button>
               </>
             )}
-            <Link className="btn sm" to="/list-your-brand">
-              List Your Franchise
+            <Link className="btn sm" to="/list-your-business">
+              List Your Business
             </Link>
           </div>
         </div>
@@ -470,7 +481,7 @@ export default function TopBar() {
             </aside>
             <div className="member-form-panel">
               <div className="company-brand-row">
-                <img src={companyLogo} alt="Career Lab Consulting logo" />
+                <Logo className="clc-logo-dialog" />
               </div>
               <h2 id="member-title">
                 {step === "otp"
@@ -488,47 +499,13 @@ export default function TopBar() {
               </p>
 
               {step === "details" && (
-                <div
-                  className="member-tabs"
-                  role="tablist"
-                  aria-label="Account type"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "franchisor"}
-                    className={accountType === "franchisor" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("franchisor");
-                      setNotice("");
-                    }}
-                  >
-                    <Building2 size={17} /> Franchisor
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "franchisee"}
-                    className={accountType === "franchisee" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("franchisee");
-                      setNotice("");
-                    }}
-                  >
-                    <Store size={17} /> Franchisee
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === "collaborator"}
-                    className={accountType === "collaborator" ? "active" : ""}
-                    onClick={() => {
-                      setAccountType("collaborator");
-                      setNotice("");
-                    }}
-                  >
-                    <Handshake size={17} /> Collaborator
-                  </button>
+                <div className="member-welcome" aria-hidden="true">
+                  <span className="member-welcome-dot" />
+                  <div className="member-welcome-lines">
+                    <span>Secure sign-in with a one-time code</span>
+                    <span>No passwords to remember</span>
+                    <span>Your partner dashboard, one step away</span>
+                  </div>
                 </div>
               )}
 
@@ -584,25 +561,58 @@ export default function TopBar() {
                         aria-describedby="member-pincode-status"
                         required
                       />
-                      <p
-                        id="member-pincode-status"
-                        className={`member-pin-status pin-${pinStatus.state}`}
-                        aria-live="polite"
-                      >
-                        {pinStatus.text ||
-                          "City and state fill in from your PIN code."}
-                      </p>
+                      <PinStatus status={pinStatus} id="member-pincode-status" />
+                      {!pinStatus.text && (
+                        <p className="member-pin-status pin-idle">
+                          City, state and country fill in from your PIN code.
+                        </p>
+                      )}
 
-                      <label htmlFor="member-location">Location</label>
+                      <label htmlFor="member-city">City</label>
                       <input
-                        id="member-location"
-                        name="location"
+                        id="member-city"
+                        name="city"
                         type="text"
-                        placeholder="City, State"
+                        placeholder="City"
                         autoComplete="address-level2"
-                        value={cityState}
-                        onChange={(e) => setCityState(e.target.value)}
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
                         required
+                      />
+
+                      <label htmlFor="member-state">State</label>
+                      <input
+                        id="member-state"
+                        name="state"
+                        type="text"
+                        placeholder="State"
+                        autoComplete="address-level1"
+                        value={stateName}
+                        onChange={(e) => setStateName(e.target.value)}
+                        required
+                      />
+
+                      <label htmlFor="member-country">Country</label>
+                      <input
+                        id="member-country"
+                        name="country"
+                        type="text"
+                        placeholder="Country"
+                        autoComplete="country-name"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        required
+                      />
+
+                      <label htmlFor="member-franchise-type">
+                        Franchise Type
+                      </label>
+                      <MultiSelectDropdown
+                        id="member-franchise-type"
+                        options={REGISTER_FRANCHISE_TYPES}
+                        value={franchiseTypes}
+                        onChange={setFranchiseTypes}
+                        placeholder="Select franchise types"
                       />
                     </>
                   ) : (
@@ -712,12 +722,7 @@ export default function TopBar() {
               )}
               {step === "details" && (
                 <p className="member-help">
-                  {accountType === "franchisor"
-                    ? "Franchisor"
-                    : accountType === "collaborator"
-                      ? "Collaborator"
-                      : "Franchisee"}{" "}
-                  account access. Contact admin if you need help.
+                  Need help signing in? Contact our support team.
                 </p>
               )}
 

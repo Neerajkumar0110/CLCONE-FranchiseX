@@ -7,7 +7,8 @@ import Layout from "./components/layout/Layout";
 import Home from "./pages/Home";
 import ServicesPage from "./pages/ServicesPage";
 import FranchisePage from "./pages/FranchisePage";
-import BecomeFranchisee from "./pages/BecomeFranchisee";
+import AboutPage from "./pages/AboutPage";
+import ListYourBusiness from "./pages/ListYourBusiness";
 import ListYourBrand from "./pages/ListYourBrand";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -68,11 +69,20 @@ export default function App() {
         {/* Main Pages */}
         <Route path="services" element={<ServicesPage />} />
 
+        <Route path="about" element={<AboutPage />} />
+
+        {/* Franchise listings only (no forms). Applications live on /list-your-business. */}
         <Route path="franchise" element={<FranchisePage results={results} />} />
+
+        <Route path="list-your-business" element={<ListYourBusiness />} />
 
         <Route path="contact" element={<ContactPage />} />
 
-        <Route path="become-a-franchisee" element={<BecomeFranchisee />} />
+        {/* Old "Become a Franchisee" link: the form now lives on the Franchise page. */}
+        <Route
+          path="become-a-franchisee"
+          element={<Navigate to="/list-your-business" replace />}
+        />
 
         <Route path="list-your-brand" element={<ListYourBrand />} />
 

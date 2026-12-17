@@ -13442,3 +13442,238 @@ header nav .products-menu-more:after {
   .hero-showcase-progress { grid-row: 2 !important; }
   .hero-scroll-down { grid-row: 3 !important; }
 }
+
+/* ===== Slides: smaller, lighter headings so nothing hides behind the tab bar ===== */
+.hero-showcase h1 {
+  font-size: clamp(30px, 3.9vw, 52px) !important;
+  line-height: 1.1 !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em;
+  margin-bottom: 14px !important;
+}
+.hero-franchise-card h1 {
+  font-size: clamp(30px, 3.9vw, 56px) !important;
+  line-height: 1.12 !important;
+  font-weight: 700 !important;
+  margin-bottom: 14px !important;
+}
+.hero-showcase-description {
+  font-size: clamp(14px, 1.2vw, 16px) !important;
+  line-height: 1.6 !important;
+  margin-bottom: 22px !important;
+}
+.hero-franchise-card > p {
+  font-size: clamp(14px, 1.3vw, 18px) !important;
+  line-height: 1.55 !important;
+  margin-bottom: 24px !important;
+}
+.hero-showcase-metric strong {
+  font-size: clamp(15px, 1.5vw, 20px) !important;
+}
+.hero-showcase,
+.hero-showcase:has(.hero-franchise-card) {
+  height: 82vh;
+  height: 82svh;
+  max-height: 82svh;
+  padding-bottom: 28px !important;
+}
+.hero-showcase-inner,
+.hero-showcase:has(.hero-franchise-card) .hero-showcase-inner {
+  padding-bottom: 14px;
+}
+@media (max-width: 900px) {
+  .hero-showcase h1 {
+    font-size: clamp(26px, 4.6vw, 40px) !important;
+  }
+}
+@media (max-width: 720px) {
+  .hero-showcase,
+  .hero-showcase:has(.hero-franchise-card) {
+    height: 78vh;
+    height: 78svh;
+    max-height: 78svh;
+    min-height: min(480px, 78svh);
+    padding-bottom: 20px !important;
+  }
+  .hero-showcase h1,
+  .hero-franchise-card h1 {
+    font-size: clamp(24px, 6.8vw, 34px) !important;
+    line-height: 1.15 !important;
+    font-weight: 700 !important;
+    margin-bottom: 10px !important;
+  }
+  .hero-showcase-description,
+  .hero-franchise-card > p {
+    font-size: 12.5px !important;
+    line-height: 1.5 !important;
+    margin-bottom: 14px !important;
+  }
+}
+@media (max-width: 420px) {
+  .hero-showcase h1,
+  .hero-franchise-card h1 {
+    font-size: clamp(22px, 6.4vw, 28px) !important;
+  }
+}
+
+/* ===== Header: account type shown under the user's name ===== */
+.header-account-name {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.header-account-type {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+.top-account-name {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+/* ===== Home chart: horizontal progress bars (replaces the column chart) ===== */
+.trust-hbars {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.trust-hbar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.trust-hbar-label {
+  color: #dbeafe;
+  font-size: 14px;
+  font-weight: 650;
+}
+.trust-hbar-value {
+  color: #fff;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.trust-hbar-track {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.trust-hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bar-color) 45%, transparent), var(--bar-color));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--bar-color) 55%, transparent);
+  transform-origin: left;
+  animation: trustHBarGrow 1s cubic-bezier(0.2, 0.75, 0.25, 1) var(--bar-delay, 0s) both;
+}
+@keyframes trustHBarGrow {
+  from { transform: scaleX(0.02); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trust-hbar-fill { animation: none; }
+}
+
+/* ===== PIN code lookup status (all forms) ===== */
+.pin-lookup-status {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pin-lookup-status.pin-loading { color: #64748b; }
+.pin-lookup-status.pin-ok { color: #15803d; }
+.pin-lookup-status.pin-error { color: #dc2626; }
+.member-overlay .pin-lookup-status.pin-ok { color: #4ade80; }
+.member-overlay .pin-lookup-status.pin-loading { color: #94a3b8; }
+.member-overlay .pin-lookup-status.pin-error { color: #fca5a5; }
+
+/* ===== Home stats: horizontal bar chart ===== */
+.hbar-chart {
+  list-style: none;
+  margin: 8px 0 22px;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+.hbar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hbar-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--bar-color);
+  background: color-mix(in srgb, var(--bar-color) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bar-color) 35%, transparent);
+}
+.hbar-body {
+  flex: 1;
+  min-width: 0;
+}
+.hbar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.hbar-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+.hbar-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.hbar-track {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.hbar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bar-color) 55%, transparent),
+    var(--bar-color)
+  );
+  box-shadow: 0 0 16px color-mix(in srgb, var(--bar-color) 45%, transparent);
+  transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--bar-delay, 0ms);
+}
+.hbar-chart.is-visible .hbar-fill {
+  width: var(--bar-width);
+}
+@media (max-width: 600px) {
+  .hbar-chart { gap: 15px; }
+  .hbar-icon { flex-basis: 34px; width: 34px; height: 34px; }
+  .hbar-label { font-size: 13px; }
+  .hbar-value { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hbar-fill { transition: none; }
+}

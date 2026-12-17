@@ -74,9 +74,9 @@ export default function Partners() {
   const filterKey = { franchisor: "franchisor", franchisee: "franchisee" }[type] || "referrer";
   return (
     <Page crumb={title}>
-      <Head title={title} sub={role === "franchisor" ? "Only partners in your districts are shown." : SUB[type]}>
+      <Head title={title} sub={role === "franchisor" ? "Only partners in your districts are shown." : SUB[type]} inline>
         <label htmlFor="pq" className="cr-sr">Search</label>
-        <input id="pq" className="cr-inp" style={{ minWidth: "220px" }} placeholder="Name, email, district…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+        <input id="pq" className="cr-inp cr-hsearch" placeholder="Name, email, district…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         {type !== "admin" && (
           <>
             <label htmlFor="pst" className="cr-sr">Status</label>

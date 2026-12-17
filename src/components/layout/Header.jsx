@@ -3,7 +3,6 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Menu,
   X,
-  Store,
   UserRound,
   ChevronDown,
   ClipboardList,
@@ -11,18 +10,24 @@ import {
   Handshake,
   BarChart3,
   LogOut,
+  Store,
 } from "lucide-react";
-import logo from "../../assets/logo.png";
+import Logo from "../common/Logo";
 import { NAV_LINKS, SITE } from "../../config/site";
 import { useAuth } from "../../store/hooks";
+import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
 import SiteSearch from "../common/SiteSearch";
 import ProductsMenu from "./ProductsMenu";
+import { franchiseTypesOf } from "../../features/franchise-crm/franchiseTypes";
 export default function Header({ query, onQueryChange }) {
   const [open, setOpen] = useState(false);
   const { user: currentUser, logout } = useAuth();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
   const navigate = useNavigate();
+  const accountTypeLabel = currentUser
+    ? ROLE_LABEL[roleOf(currentUser)] || "Member"
+    : "";
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -55,7 +60,7 @@ export default function Header({ query, onQueryChange }) {
           aria-label={`${SITE.name} home`}
           onClick={() => setOpen(false)}
         >
-          <img src={logo} alt={SITE.name} />
+          <Logo />
         </Link>
 
         <nav className={open ? "open" : ""} aria-label="Main navigation">
@@ -82,14 +87,6 @@ export default function Header({ query, onQueryChange }) {
               </NavLink>
             ),
           )}
-
-          <Link
-            className="mobile-list-brand"
-            to="/list-your-brand"
-            onClick={() => setOpen(false)}
-          >
-            List Your Business
-          </Link>
         </nav>
 
         <div className="hs">
@@ -102,9 +99,12 @@ export default function Header({ query, onQueryChange }) {
             ariaLabel="Search services and franchises"
           />
 
-          <Link className="btn header-franchise" to="/list-your-brand">
-            <Store size={16} />
-            List Your Business
+          <Link
+            className="btn header-list-business"
+            to="/list-your-business"
+            onClick={() => setOpen(false)}
+          >
+            <Store size={16} /> List Your Business
           </Link>
 
           {currentUser ? (
@@ -123,6 +123,9 @@ export default function Header({ query, onQueryChange }) {
                 </span>
                 <span className="header-account-name">
                   {currentUser.fullName?.split(" ")[0] || "My account"}
+                  <small className="header-account-type is-franchise">
+                    {franchiseTypesOf(currentUser).join(", ") || accountTypeLabel}
+                  </small>
                 </span>
                 <ChevronDown
                   size={16}
@@ -141,6 +144,7 @@ export default function Header({ query, onQueryChange }) {
                     </span>
                     <span className="header-account-meta">
                       <strong>{currentUser.fullName || "Member"}</strong>
+                      <small>{accountTypeLabel} account</small>
                       <small>{currentUser.email || "Signed in"}</small>
                     </span>
                   </div>

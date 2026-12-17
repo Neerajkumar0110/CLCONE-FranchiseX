@@ -1,24 +1,26 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { filterFranchises } from "../hooks/useFranchiseFilter";
 import Franchises from "../components/sections/Franchises";
 import franchiseBanner from "../assets/franchise-banner-illustration.svg";
+
+/**
+ * Franchise listings (also the destination of search). No forms here:
+ * applications are made from the "List Your Business" page.
+ */
 export default function FranchisePage({ results }) {
   const [params] = useSearchParams();
   const urlSearch = params.get("search");
   const list = urlSearch ? filterFranchises(urlSearch) : results;
+
   return (
     <div className="inner-page">
       <div className="inner-page-intro inner-page-intro-with-art franchise-page-banner">
         <div className="inner-page-intro-copy">
           <span>BUILD WITH US</span>
-          <h1>Find your franchise opportunity</h1>
+          <h1>Premium Franchise Opportunities</h1>
           <p>
-            Explore business opportunities and take the next step with Career
-            Lab Consulting.
+            Verified, established brands with proven business models.
           </p>
-          <Link className="btn" to="/become-a-franchisee">
-            Become a Franchisee
-          </Link>
         </div>
         <div className="inner-page-intro-art">
           <img

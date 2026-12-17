@@ -3,10 +3,18 @@
 // careerlabconsulting.com (external link). Search never checks login state.
 import { SERVICES } from "./services";
 import { FRANCHISES } from "./franchises";
-
-const PRODUCT_URL = "https://www.careerlabconsulting.com/product";
+import {
+  PRODUCT_MENU,
+  PRODUCTS_URL as PRODUCT_URL,
+} from "../features/products/productConfig";
 
 const PAGES = [
+  {
+    title: "About Us",
+    type: "Page",
+    to: "/about",
+    keywords: ["about", "about us", "company", "mission", "vision", "values", "partner", "partner with us", "who we are", "offices"],
+  },
   {
     title: "Home",
     type: "Page",
@@ -35,7 +43,7 @@ const PAGES = [
   {
     title: "Become a Franchisee",
     type: "Form",
-    to: "/become-a-franchisee",
+    to: "/list-your-business",
     keywords: [
       "become a franchisee",
       "become franchise",
@@ -51,7 +59,7 @@ const PAGES = [
   {
     title: "List Your Business",
     type: "Form",
-    to: "/list-your-brand",
+    to: "/list-your-business",
     keywords: [
       "list your business",
       "list your brand",
@@ -84,20 +92,29 @@ const PAGES = [
   },
 ];
 
-const PRODUCTS = [
-  ["MANEE", "Omnichannel AI communication"],
-  ["CRM-X", "AI growth engine"],
-  ["LMS-X", "Learning AI"],
-  ["EduX", "Institution OS"],
-  ["TwinX", "Executive digital twin"],
-  ["HR-X", "Recruitment intelligence"],
-].map(([title, description]) => ({
-  title,
-  description,
-  type: "Product",
-  href: PRODUCT_URL,
-  keywords: ["product", "products", "ai product", "saas"],
-}));
+// Other names people type for a product. Each product opens its OWN page.
+const PRODUCT_ALIASES = {
+  Manee: ["many", "mani", "maney", "omnichannel", "chatbot"],
+  "CRM-X": ["crm", "crmx", "crm x", "growth", "marketing"],
+  TwinX: ["twin x", "twinx", "twin", "executive assistant", "digital twin"],
+  FinX: ["fin x", "erp", "erpx", "ledger", "finance", "accounting"],
+  "HR-X": ["hrx", "hr x", "hirex", "hire x", "hirx", "hr", "recruitment", "hiring"],
+  SuppX: ["supp x", "supx", "support x", "helpdesk", "customer support"],
+  LegalX: ["legal x", "legal", "legalos", "legal os", "law"],
+  "LMS-X": ["lms", "lmsx", "lms x", "learning", "elearning", "vr", "ar"],
+  "CLC One": ["clc", "clcone", "clc one", "all in one"],
+};
+
+const PRODUCTS = PRODUCT_MENU.flatMap((category) =>
+  category.items.map((item) => ({
+    title: item.name,
+    description: item.text,
+    type: "Product",
+    href: item.href || PRODUCT_URL,
+    aliases: PRODUCT_ALIASES[item.name] || [],
+    keywords: ["product", "products", "ai product", "saas"],
+  })),
+);
 
 const EXTRA_LINKS = [
   {
@@ -167,21 +184,60 @@ const has = (text, q) =>
     : text.split(" ").some((word) => word.startsWith(q)) ||
       text.includes(` ${q}`);
 
+// "hr-x", "hr x" and "hrx" all become "hrx".
+const compact = (value = "") => normalize(value).replace(/ /g, "");
+
+// Edit distance, used to forgive one or two typos in product names.
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cur = row[j];
+      row[j] =
+        a[i - 1] === b[j - 1]
+          ? prev
+          : 1 + Math.min(prev, row[j], row[j - 1]);
+      prev = cur;
+    }
+  }
+  return row[b.length];
+}
+
 function scoreEntry(entry, q, tokens) {
   const title = normalize(entry.title);
   const keywords = (entry.keywords || []).map(normalize);
+  const aliases = (entry.aliases || []).map(normalize);
   const description = normalize(entry.description);
-  const haystack = `${title} ${keywords.join(" ")} ${description}`;
+  const haystack = `${title} ${keywords.join(" ")} ${aliases.join(" ")} ${description}`;
+  const qc = q.replace(/ /g, "");
 
   let score = 0;
-  if (title === q) score = 100;
-  else if (title.startsWith(q)) score = 80;
-  else if (keywords.includes(q)) score = 75;
-  else if (has(title, q)) score = 65;
-  else if (keywords.some((k) => k.startsWith(q))) score = 55;
-  else if (keywords.some((k) => has(k, q))) score = 45;
-  else if (tokens.every((t) => has(haystack, t))) score = 30;
-  else if (has(description, q)) score = 20;
+  if (entry.type === "Product") {
+    // A product name (or alias) typed in full opens that product, ahead of
+    // franchise cards whose text merely mentions it.
+    const names = [compact(entry.title), ...aliases.map(compact)];
+    if (names.includes(qc)) score = 120;
+    else if (qc.length >= 2 && names.some((n) => n.startsWith(qc))) score = 90;
+    else if (
+      qc.length >= 4 &&
+      names.some((n) => n.length >= 4 && distance(n, qc) <= (qc.length > 5 ? 2 : 1))
+    )
+      score = 70;
+  }
+  if (!score) {
+    if (title === q) score = 100;
+    else if (title.startsWith(q)) score = 80;
+    else if (keywords.includes(q)) score = 75;
+    else if (has(title, q)) score = 65;
+    else if (keywords.some((k) => k.startsWith(q))) score = 55;
+    else if (aliases.some((k) => k.startsWith(q))) score = 55;
+    else if (keywords.some((k) => has(k, q))) score = 45;
+    else if (tokens.every((t) => has(haystack, t))) score = 30;
+    else if (has(description, q)) score = 20;
+  }
 
   // Prefer internal pages slightly when scores tie.
   if (score && entry.to) score += 2;

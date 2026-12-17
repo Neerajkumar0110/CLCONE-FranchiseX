@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { STATES } from "../data/formOptions";
 import CountryPhoneInput from "../components/forms/CountryPhoneInput";
+import { matchState, usePincodeLookup } from "../hooks/usePincodeLookup";
 import {
   errorText,
   useSubmitBrandFormMutation,
@@ -178,10 +179,13 @@ function StepHeader({ current }) {
   );
 }
 
-export default function ListYourBrand() {
-  const location = useLocation();
-  // True when the visitor chose "Entity" on the Become a Franchisee page.
-  const fromFranchisee = Boolean(location.state?.fromFranchisee);
+/**
+ * Entity / brand registration form.
+ * - Standalone page (/list-your-brand): full page header + form.
+ * - `embedded` (Franchise page, "Entity" tab): just the form, no page header.
+ */
+export default function ListYourBrand({ embedded = false }) {
+  const rootRef = useRef(null);
   const [step, setStep] = useState(1);
   const [data, setData] = useState(INITIAL);
   const [submitted, setSubmitted] = useState(false);
@@ -190,6 +194,22 @@ export default function ListYourBrand() {
   const [error, setError] = useState("");
   const update = (key, value) =>
     setData((previous) => ({ ...previous, [key]: value }));
+  // PIN code first: it fills City, State and Country automatically.
+  const { status: pinStatus, handlePin } = usePincodeLookup();
+  const onPin = (_name, value) =>
+    handlePin(value, ({ pin, city, state, country }) =>
+      setData((prev) => ({
+        ...prev,
+        pin,
+        ...(city !== undefined && { city }),
+        ...(state !== undefined && { state: matchState(state, STATES) || state }),
+        ...(country !== undefined && { country }),
+      })),
+    );
+  const stateOptions =
+    data.state && !STATES.includes(data.state) ? [...STATES, data.state] : STATES;
+  const countryOptions =
+    data.country && data.country !== "India" ? ["India", data.country] : ["India"];
   const updatePrimaryIndustry = (key, value) => {
     setData((previous) => ({
       ...previous,
@@ -206,16 +226,24 @@ export default function ListYourBrand() {
     );
   const toggleSupport = (key) => update(key, !data[key]);
 
+  // Embedded in the Franchise page: bring the form back into view instead of
+  // jumping to the top of the whole page.
+  const scrollToTop = () => {
+    if (embedded && rootRef.current)
+      rootRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const next = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     setStep((value) => Math.min(3, value + 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   };
   const back = () => {
     setStep((value) => Math.max(1, value - 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   };
   const submit = async (event) => {
     event.preventDefault();
@@ -225,7 +253,7 @@ export default function ListYourBrand() {
     try {
       await submitBrandForm(data).unwrap(); // POST /forms/brand
       setSubmitted(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTop();
     } catch (err) {
       setError(errorText(err));
       // Required fields (entityType, brandName, email, mobile) are on step 1.
@@ -237,7 +265,7 @@ export default function ListYourBrand() {
       ) {
         setStep(1);
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTop();
     } finally {
       setSubmitting(false);
     }
@@ -245,7 +273,10 @@ export default function ListYourBrand() {
 
   if (submitted) {
     return (
-      <div className="brand-page">
+      <div
+        className={`brand-page${embedded ? " brand-page-embedded" : ""}`}
+        ref={rootRef}
+      >
         <div className="brand-success wrap">
           <span className="brand-success-icon">
             <CheckCircle2 size={36} />
@@ -266,8 +297,10 @@ export default function ListYourBrand() {
 
   return (
     <div
-      className={`brand-page${fromFranchisee ? " brand-page-switched" : ""}`}
+      className={`brand-page${embedded ? " brand-page-embedded" : ""}`}
+      ref={rootRef}
     >
+      {!embedded && (
       <div className="brand-page-head">
         <div className="wrap">
           <div className="brand-title-row">
@@ -291,20 +324,9 @@ export default function ListYourBrand() {
           </div>
         </div>
       </div>
+      )}
 
       <div className="brand-form-wrap wrap">
-        {fromFranchisee && step === 1 && (
-          <p className="brand-switch-notice" role="status">
-            <Building2 size={16} />
-            <span>
-              You selected <strong>Entity</strong>, so we've opened the List
-              Your Business form.
-            </span>
-            <Link to="/become-a-franchisee" state={{ applicantType: "single" }}>
-              Applying as an individual? Switch back
-            </Link>
-          </p>
-        )}
         <StepHeader current={step} />
         <form className="brand-form-card" onSubmit={step === 3 ? submit : next}>
           {error && (
@@ -521,6 +543,20 @@ export default function ListYourBrand() {
                     placeholder="Street / Building"
                   />
                   <Field
+                    label="PIN Code"
+                    name="pin"
+                    value={data.pin}
+                    onChange={onPin}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="postal-code"
+                    placeholder="6-digit PIN"
+                    pattern="[1-9][0-9]{5}"
+                    title="Enter a valid 6-digit PIN code"
+                    hint={pinStatus.text || "City, state and country fill in from your PIN code."}
+                  />
+                  <Field
                     label="City"
                     name="city"
                     value={data.city}
@@ -534,24 +570,14 @@ export default function ListYourBrand() {
                     value={data.state}
                     onChange={update}
                     required
-                    options={STATES}
+                    options={stateOptions}
                   />
                   <Field
                     label="Country"
                     name="country"
                     value={data.country}
                     onChange={update}
-                    options={["India"]}
-                  />
-                  <Field
-                    label="PIN Code"
-                    name="pin"
-                    value={data.pin}
-                    onChange={update}
-                    type="text"
-                    placeholder="6-digit PIN"
-                    pattern="[0-9]{6}"
-                    title="Enter a 6-digit PIN code"
+                    options={countryOptions}
                   />
                 </div>
               </section>

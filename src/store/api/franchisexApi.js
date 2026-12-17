@@ -108,10 +108,10 @@ export const franchisexApi = createApi({
     // ------------------------------------------------------------ auth (email OTP, no passwords)
     // POST /auth/register/send-otp -> { sent, email, expiresInSeconds, resendAfterSeconds }
     sendRegisterOtp: build.mutation({
-      query: ({ fullName, email, phone, accountType, pincode, location }) => ({
+      query: ({ fullName, email, phone, accountType, pincode, location, franchiseType, franchiseTypes }) => ({
         url: "/auth/register/send-otp",
         method: "POST",
-        body: { fullName, email, phone, accountType, pincode, location },
+        body: { fullName, email, phone, accountType, pincode, location, franchiseType, franchiseTypes },
       }),
     }),
     // POST /auth/register/verify-otp -> { accessToken, expiresIn, user } + refresh cookie

@@ -63,6 +63,15 @@ export const INVESTMENT_RANGES = [
   "₹25 L – ₹1 Cr",
   "Above ₹1 Cr",
 ];
+// Franchise type choices on the Register form (Franchisee and Associate):
+// one entry per Career Lab Consulting product line.
+export const REGISTER_FRANCHISE_TYPES = [
+  "AI Development",
+  "SaaS Products",
+  "Internships",
+  "Freelance",
+  "HireX",
+];
 export const FRANCHISE_TYPES = [
   "Single Unit",
   "Multi-Unit",

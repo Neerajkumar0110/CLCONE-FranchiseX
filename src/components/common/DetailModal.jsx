@@ -5,7 +5,7 @@ export default function DetailModal({
   item,
   onClose,
   actionLabel = "Enquire Now",
-  actionTo = "/become-a-franchisee",
+  actionTo = "/list-your-business",
 }) {
   useEffect(() => {
     if (!item) return undefined;

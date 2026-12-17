@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Mail, Phone, UserRound, ArrowRight } from "lucide-react";
 import { CONSULTATION_OPTIONS } from "../../data/consultationOptions";
 import CountryPhoneInput from "../forms/CountryPhoneInput";
+import { PinStatus, usePincodeLookup } from "../../hooks/usePincodeLookup";
 import {
   errorText,
   useSubmitConsultationFormMutation,
@@ -14,6 +15,21 @@ export default function Consultation() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // PIN code first: it fills City, State and Country automatically.
+  const { status: pinStatus, handlePin } = usePincodeLookup();
+  const [loc, setLoc] = useState({ pincode: "", city: "", state: "", country: "India" });
+  const onPin = (value) =>
+    handlePin(value, ({ pin, city, state, country }) =>
+      setLoc((prev) => ({
+        ...prev,
+        pincode: pin,
+        ...(city !== undefined && { city }),
+        ...(state !== undefined && { state }),
+        ...(country !== undefined && { country }),
+      })),
+    );
+  const setLocField = (key) => (e) =>
+    setLoc((prev) => ({ ...prev, [key]: e.target.value }));
 
   useEffect(() => {
     if (!submitted) return undefined;
@@ -35,6 +51,9 @@ export default function Consultation() {
       email: String(form.get("email") || "").trim(),
       phone: String(form.get("phone") || "").trim(),
       pincode: String(form.get("pincode") || "").trim(),
+      city: String(form.get("city") || "").trim(),
+      state: String(form.get("state") || "").trim(),
+      country: String(form.get("country") || "").trim(),
       address: String(form.get("address") || "").trim(),
       interest: String(form.get("interest") || ""),
       message: "",
@@ -153,6 +172,45 @@ export default function Consultation() {
                     title="Enter a 6-digit PIN code"
                     placeholder="6-digit PIN code"
                     autoComplete="postal-code"
+                    value={loc.pincode}
+                    onChange={(e) => onPin(e.target.value)}
+                  />
+                  <PinStatus status={pinStatus} />
+                </label>
+                <label>
+                  <span>City</span>
+                  <input
+                    name="city"
+                    required
+                    maxLength={80}
+                    placeholder="City"
+                    autoComplete="address-level2"
+                    value={loc.city}
+                    onChange={setLocField("city")}
+                  />
+                </label>
+                <label>
+                  <span>State</span>
+                  <input
+                    name="state"
+                    required
+                    maxLength={80}
+                    placeholder="State"
+                    autoComplete="address-level1"
+                    value={loc.state}
+                    onChange={setLocField("state")}
+                  />
+                </label>
+                <label>
+                  <span>Country</span>
+                  <input
+                    name="country"
+                    required
+                    maxLength={80}
+                    placeholder="Country"
+                    autoComplete="country-name"
+                    value={loc.country}
+                    onChange={setLocField("country")}
                   />
                 </label>
                 <label className="contact-address-field">

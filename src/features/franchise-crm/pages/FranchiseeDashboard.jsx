@@ -1,6 +1,7 @@
 // Franchisee dashboard — GET /dashboard/franchisee + GET /candidates (own records only)
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { INTERN_TECHNOLOGIES } from "../../../data/internshipOptions";
 import { useGetCandidatesQuery, useGetDashboardQuery, useGetFormOptionsQuery, useSendFeeRemindersMutation } from "../../../store/api/crmApi";
 import { Badge, Bars, Empty, ErrorBox, Kpi, Loading, MoreLink, Page, Pager, PayBadge, day, inr, inrShort, num, signed, useToast } from "../kit";
 
@@ -100,7 +101,7 @@ export default function FranchiseeDashboard() {
             <label htmlFor="fp" className="cr-sr">Program</label>
             <select id="fp" className="cr-sel" value={f.program} onChange={set("program")}>
               <option value="">All programs</option>
-              {(opts?.technologies || []).map((t) => <option key={t}>{t}</option>)}
+              {INTERN_TECHNOLOGIES.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { Building2, Check, Loader2, UserRound } from "lucide-react";
+import { Building2, Check, UserRound } from "lucide-react";
 
 const OPTIONS = [
   {
@@ -16,15 +16,15 @@ const OPTIONS = [
 ];
 
 /**
- * Required first question on the Become a Franchisee page.
- * Individual ("single") -> stays on this page and opens the franchisee form.
- * Entity  -> parent smoothly switches to the List Your Business form.
+ * Applicant question at the top of the Franchise page.
+ * Individual ("single") is selected by default and shows the individual form.
+ * Entity shows the entity (brand) form in its place.
  */
-export default function ApplicantTypeSelect({ value, onSelect, switching }) {
+export default function ApplicantTypeSelect({ value, onSelect }) {
   return (
     <div className="fcard applicant-type-card">
       <h3 id="applicant-type-label">
-        Are you applying as a Single person or an Entity? <b>*</b>
+        Are you applying as an Individual or an Entity? <b>*</b>
       </h3>
       <div
         className="applicant-type-options"
@@ -45,7 +45,6 @@ export default function ApplicantTypeSelect({ value, onSelect, switching }) {
                 value={optionValue}
                 checked={selected}
                 required
-                disabled={switching}
                 onChange={() => onSelect(optionValue)}
               />
               <span className="applicant-type-icon">
@@ -59,16 +58,6 @@ export default function ApplicantTypeSelect({ value, onSelect, switching }) {
           );
         })}
       </div>
-      {switching ? (
-        <p className="applicant-type-note is-switching" role="status">
-          <Loader2 size={15} className="applicant-type-spin" /> Taking you to
-          the List Your Business form…
-        </p>
-      ) : !value ? (
-        <p className="applicant-type-note">
-          Please choose one option to continue.
-        </p>
-      ) : null}
     </div>
   );
 }
