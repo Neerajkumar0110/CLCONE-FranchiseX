@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../store/hooks";
 import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
-import { errorText } from "../../store/api/franchisexApi";
+import { errorText, useStateFranchisorsQuery } from "../../store/api/franchisexApi";
+import { IndiaMap, StateMatchCard } from "../auth/StateMap";
 import { PinStatus, usePincodeLookup } from "../../hooks/usePincodeLookup";
 import OtpInput from "../auth/OtpInput";
 import Logo from "../common/Logo";
@@ -32,8 +33,6 @@ export default function TopBar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
-  // One sign-in form for everyone; new accounts start as franchisee.
-  const accountType = "franchisee";
   const [authView, setAuthView] = useState("login"); // "login" | "signup"
   const [step, setStep] = useState("details"); // "details" -> "otp"
   const [otp, setOtp] = useState("");
@@ -55,6 +54,39 @@ export default function TopBar() {
       if (r.state !== undefined) setStateName(r.state);
       if (r.country !== undefined) setCountry(r.country);
     });
+  // Sign-up: once the state is known, check if it already has a franchisor.
+  // Yes -> the person joins as a franchisee (map shows that franchisor).
+  // No  -> the map asks "Do you want to become the Franchisor?" (user ask 2026-12-18).
+  const [stateQ, setStateQ] = useState("");
+  const [joinAs, setJoinAs] = useState(null); // "franchisor" | "franchisee" | null
+  useEffect(() => {
+    const t = setTimeout(() => setStateQ(stateName.trim()), 450);
+    return () => clearTimeout(t);
+  }, [stateName]);
+  useEffect(() => setJoinAs(null), [stateQ]);
+  const mapOn = loginOpen && authView === "signup" && stateQ.length >= 3;
+  const frQuery = useStateFranchisorsQuery(stateQ, { skip: !mapOn });
+  const frList = frQuery.currentData?.franchisors || [];
+  const frStatus = !mapOn
+    ? null
+    : frQuery.isError
+      ? "error"
+      : !frQuery.currentData
+        ? "loading"
+        : frList.length
+          ? "has"
+          : "none";
+  const accountType =
+    frStatus === "none" && joinAs === "franchisor" ? "franchisor" : "franchisee";
+  const mapTitle =
+    frStatus === "has"
+      ? `${stateQ} already has a franchisor`
+      : frStatus === "none"
+        ? `Be the first Franchisor in ${stateQ}`
+        : frStatus === "error"
+          ? stateQ
+          : `Finding ${stateQ}…`;
+
   const {
     user: currentUser,
     authReady,
@@ -206,6 +238,14 @@ export default function TopBar() {
       setNotice("Select at least one franchise type.");
       return;
     }
+    if (authView === "signup" && frStatus === "loading") {
+      setNotice(`Checking franchisors in ${stateQ}… please try again in a moment.`);
+      return;
+    }
+    if (authView === "signup" && frStatus === "none" && !joinAs) {
+      setNotice(`Choose whether you want to become the Franchisor for ${stateQ}.`);
+      return;
+    }
 
     const details =
       authView === "signup"
@@ -235,7 +275,18 @@ export default function TopBar() {
     setSubmitting(true);
     setNotice("");
     try {
-      await sendOtp(details);
+      const result = await sendOtp(details);
+      if (
+        details.flow === "signup" &&
+        details.payload.accountType === "franchisor" &&
+        result?.accountType === "franchisee"
+      ) {
+        setJoinAs("franchisee");
+        frQuery.refetch();
+        setNotice(
+          `${stateQ} now has a franchisor, so you'll register as a Franchisee.`,
+        );
+      }
     } catch (error) {
       setNotice(errorText(error));
     } finally {
@@ -421,7 +472,31 @@ export default function TopBar() {
             >
               <X size={21} />
             </button>
-            <aside className="auth-showcase" aria-hidden="true">
+            <aside
+              className={`auth-showcase${mapOn ? " is-map" : ""}`}
+              aria-hidden={mapOn ? undefined : "true"}
+            >
+              {mapOn && (
+                <div className="sm-panel">
+                  <div className="sm-panel-head">
+                    <p>YOUR STATE ON THE MAP</p>
+                    <h3>{mapTitle}</h3>
+                  </div>
+                  <IndiaMap
+                    stateName={stateQ}
+                    franchisors={frList}
+                    loading={frStatus === "loading"}
+                  />
+                  <StateMatchCard
+                    stateName={stateQ}
+                    status={frStatus}
+                    franchisors={frList}
+                    joinAs={joinAs}
+                    onChoose={setJoinAs}
+                    locked={step === "otp"}
+                  />
+                </div>
+              )}
               <div className="auth-showcase-glow" />
               <div className="auth-orbit auth-orbit-one">
                 <span />
@@ -591,6 +666,16 @@ export default function TopBar() {
                         onChange={(e) => setStateName(e.target.value)}
                         required
                       />
+                      {mapOn && (
+                        <StateMatchCard
+                          className="sm-card-inform"
+                          stateName={stateQ}
+                          status={frStatus}
+                          franchisors={frList}
+                          joinAs={joinAs}
+                          onChoose={setJoinAs}
+                        />
+                      )}
 
                       <label htmlFor="member-country">Country</label>
                       <input

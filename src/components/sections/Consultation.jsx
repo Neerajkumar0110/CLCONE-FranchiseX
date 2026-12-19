@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Mail, Phone, UserRound, ArrowRight } from "lucide-react";
+import { UserRound, ArrowRight } from "lucide-react";
 import { CONSULTATION_OPTIONS } from "../../data/consultationOptions";
 import CountryPhoneInput from "../forms/CountryPhoneInput";
 import { PinStatus, usePincodeLookup } from "../../hooks/usePincodeLookup";
@@ -71,64 +71,34 @@ export default function Consultation() {
   };
 
   return (
-    <section className="alt contact-fullpage" id="consult">
-      <div className="wrap cta contact-cta-layout">
-        <div className="contact-copy">
-          <div className="eyebrow" style={{ justifyContent: "flex-start" }}>
-            FREE CONSULTATION
-          </div>
-          <h2>Not Sure Where to Start?</h2>
-          <p className="sub">
-            Get personalised guidance from our franchise and career consultants.
-          </p>
-          <ul>
-            <li>Understand which franchise suits your budget &amp; location</li>
-            <li>Evaluate ROI, franchise fees and training support</li>
-            <li>Completely free, no-obligation consultation</li>
-          </ul>
-          <div className="contact-trust-note">
-            <span>
-              <MapPin size={17} /> Personalised location guidance
-            </span>
-            <span>
-              <Phone size={17} /> Direct consultation support
-            </span>
-            <span>
-              <Mail size={17} /> Clear next steps by email
-            </span>
-          </div>
+    <div className="ct-form-card" id="contact" data-reveal="right">
+      <span className="ct-form-orb" aria-hidden="true" />
+      <div className="ct-form-head">
+        <span className="ct-form-icon">
+          <UserRound size={21} />
+        </span>
+        <div>
+          <p>LET'S CONNECT</p>
+          <h3>Book Your Free Consultation</h3>
         </div>
-
-        <div className="panel contact-3d-panel" id="contact">
-          <div className="contact-panel-orbit contact-panel-orbit-one" />
-          <div className="contact-panel-orbit contact-panel-orbit-two" />
-          <div className="contact-form-heading">
-            <span className="contact-form-icon">
-              <UserRound size={21} />
-            </span>
-            <div>
-              <p>LET'S CONNECT</p>
-              <h3>Book Your Free Consultation</h3>
-            </div>
-          </div>
-          {submitted ? (
-            <div
-              className="contact-submit-success"
-              role="status"
-              aria-live="polite"
-            >
-              <span className="contact-success-check">✓</span>
-              <h3>Your request has been submitted successfully!</h3>
-              <p>
-                Thank you for contacting Career Lab Consulting. We appreciate
-                your interest.
-              </p>
-              <p className="contact-success-redirect">
-                Redirecting you to the Home page in 5 seconds...
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="contact-enquiry-form">
+      </div>
+      {submitted ? (
+        <div className="ct-success" role="status" aria-live="polite">
+          <svg className="ct-success-tick" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="24" pathLength="1" />
+            <path d="M15 27l7 7 15-16" pathLength="1" />
+          </svg>
+          <h3>Your request has been submitted successfully!</h3>
+          <p>
+            Thank you for contacting Career Lab Consulting. We appreciate your
+            interest.
+          </p>
+          <p className="ct-success-redirect">
+            Redirecting you to the Home page in 5 seconds...
+          </p>
+        </div>
+      ) : (
+            <form onSubmit={handleSubmit} className="ct-form">
               <div className="contact-field-grid">
                 <label>
                   <span>Full name</span>
@@ -274,9 +244,7 @@ export default function Consultation() {
                 Your details help us guide you to the right opportunity.
               </p>
             </form>
-          )}
-        </div>
-      </div>
-    </section>
+      )}
+    </div>
   );
 }

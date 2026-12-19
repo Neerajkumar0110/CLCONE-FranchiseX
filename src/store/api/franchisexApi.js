@@ -104,6 +104,8 @@ export const franchisexApi = createApi({
     ping: build.query({ query: () => "/ping" }),
     // GET /pincode/:code -> { pincode, city, district, state }   (India Post directory)
     lookupPincode: build.query({ query: (code) => `/pincode/${code}` }),
+    // GET /state-franchisors?state= -> { state, franchisors: [{ name, districts }] }  (sign-up map)
+    stateFranchisors: build.query({ query: (state) => `/state-franchisors?state=${encodeURIComponent(state)}`, keepUnusedDataFor: 30 }),
 
     // ------------------------------------------------------------ auth (email OTP, no passwords)
     // POST /auth/register/send-otp -> { sent, email, expiresInSeconds, resendAfterSeconds }
@@ -181,6 +183,7 @@ export const franchisexApi = createApi({
 export const {
   usePingQuery,
   useLazyLookupPincodeQuery,
+  useStateFranchisorsQuery,
   useSendRegisterOtpMutation,
   useVerifyRegisterOtpMutation,
   useSendLoginOtpMutation,

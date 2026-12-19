@@ -1,0 +1,107 @@
+/* =====================================================================
+   Home page — animated sections below the hero (scoped to .hm, uses about.css)
+   ===================================================================== */
+.hm { border-top: 1px solid var(--ab-line); }
+.hm-sub { max-width: 620px; margin-inline: auto; }
+
+/* ---------- business verticals ---------- */
+.hm-verts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; perspective: 1200px; }
+.hm-verts > div { height: 100%; }
+.hm-vert {
+  position: relative; display: flex; flex-direction: column; height: 100%; padding: 26px 26px 24px; border-radius: 22px;
+  text-decoration: none; color: inherit; overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--c1) 22%, transparent), transparent 55%),
+    var(--ab-card);
+  border: 1px solid var(--ab-line);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform .25s ease-out, box-shadow .4s, border-color .4s;
+}
+.hm-vert::before { background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c1) 22%, transparent), transparent 45%); }
+.hm-vert::after { background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--c2), transparent 45%); }
+.hm-vert:hover { color: inherit; border-color: color-mix(in srgb, var(--c1) 45%, transparent); box-shadow: 0 30px 60px -28px color-mix(in srgb, var(--c1) 80%, transparent); }
+
+.hm-vert-art { position: relative; width: 92px; height: 92px; margin-bottom: 20px; display: grid; place-items: center; }
+.hm-orbit { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--c2) 45%, transparent); animation: hmSpin 16s linear infinite; }
+.hm-orbit.o2 { inset: 14px; border-style: solid; border-color: color-mix(in srgb, var(--c1) 30%, transparent); animation-duration: 10s; animation-direction: reverse; }
+.hm-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--c2); box-shadow: 0 0 12px var(--c2); top: 50%; left: 50%; }
+.hm-dot.d1 { animation: hmOrbitA 6s linear infinite; }
+.hm-dot.d2 { width: 6px; height: 6px; background: var(--c1); box-shadow: 0 0 10px var(--c1); animation: hmOrbitB 9s linear infinite; }
+@keyframes hmSpin { to { transform: rotate(360deg); } }
+@keyframes hmOrbitA { from { transform: translate(-50%, -50%) rotate(0deg) translateX(46px); } to { transform: translate(-50%, -50%) rotate(360deg) translateX(46px); } }
+@keyframes hmOrbitB { from { transform: translate(-50%, -50%) rotate(180deg) translateX(32px); } to { transform: translate(-50%, -50%) rotate(-180deg) translateX(32px); } }
+.hm-vert-ic {
+  position: relative; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--c1), color-mix(in srgb, var(--c2) 70%, #000));
+  box-shadow: 0 12px 28px -10px var(--c1), inset 0 1px 0 rgba(255,255,255,.3);
+  transition: transform .5s var(--ab-ease);
+}
+.hm-vert:hover .hm-vert-ic { transform: translateZ(30px) rotate(-8deg) scale(1.08); }
+
+.hm-vert-cat {
+  align-self: flex-start; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--c2); background: color-mix(in srgb, var(--c1) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+}
+.hm-vert h3 { margin: 14px 0 8px; font-size: 21px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+.hm-vert p { margin: 0 0 20px; color: var(--ab-mut); font-size: 14.5px; line-height: 1.65; flex: 1; }
+.hm-vert-go { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--c2); }
+.hm-vert-go svg { transition: transform .35s var(--ab-ease); }
+.hm-vert:hover .hm-vert-go svg { transform: translate(4px, -4px); }
+.hm-vert-no {
+  position: absolute; right: 18px; top: 8px; font-size: 70px; font-weight: 900; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--c2) 22%, transparent); pointer-events: none;
+}
+.hm-none { text-align: center; color: var(--ab-mut); padding: 30px 0; }
+
+/* ---------- numbers ---------- */
+.hm-nums-wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: 50px; align-items: center; }
+.hm-nums-copy .ab-h2 { text-align: left; }
+.hm-src { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #8fb3e6; text-decoration: none; border-bottom: 1px dashed rgba(143,179,230,.4); }
+.hm-src:hover { color: var(--ab-sky); }
+.hm-nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.hm-num {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 30px 18px 26px; border-radius: 22px; background: var(--ab-card); border: 1px solid var(--ab-line);
+  transition: transform .4s var(--ab-ease), opacity .8s var(--ab-ease), box-shadow .4s;
+}
+.hm-num.is-in:hover { transform: translateY(-6px); box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--c1) 80%, transparent); }
+.hm-ring { position: absolute; top: 16px; left: 50%; width: 118px; height: 118px; transform: translateX(-50%) rotate(-90deg); pointer-events: none; }
+.hm-ring circle { fill: none; stroke-width: 3; }
+.hm-ring-bg { stroke: rgba(125,184,255,.1); }
+.hm-ring-fg {
+  stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px var(--c1));
+  transition: stroke-dashoffset 1.8s var(--ab-ease); transition-delay: calc(var(--d, 0ms) + 200ms);
+}
+.hm-num.is-in .hm-ring-fg { stroke-dashoffset: .08; }
+.hm-num-ic {
+  position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin: 21px 0 34px;
+  color: #fff; background: linear-gradient(135deg, var(--c1), color-mix(in srgb, var(--c2) 60%, #000));
+  box-shadow: 0 0 24px -4px var(--c1);
+  animation: hmPulse 3s ease-in-out infinite;
+}
+@keyframes hmPulse { 0%,100% { box-shadow: 0 0 18px -6px var(--c1); } 50% { box-shadow: 0 0 30px 0 var(--c1); } }
+.hm-num strong {
+  display: block; font-size: clamp(28px, 3.2vw, 38px); font-weight: 900; letter-spacing: -.02em; line-height: 1.1;
+  background: linear-gradient(90deg, #fff, var(--c2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.hm-num-l { margin-top: 6px; color: var(--ab-mut); font-size: 14px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 980px) {
+  .hm-verts { grid-template-columns: repeat(2, 1fr); }
+  .hm-nums-wrap { grid-template-columns: 1fr; gap: 30px; }
+}
+@media (max-width: 600px) {
+  .hm-verts { grid-template-columns: 1fr; }
+  .hm-nums { gap: 12px; }
+  .hm-num { padding: 22px 10px 20px; }
+  .hm-ring { width: 96px; height: 96px; top: 12px; }
+  .hm-num-ic { margin: 14px 0 26px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-ring-fg { stroke-dashoffset: .08; }
+}

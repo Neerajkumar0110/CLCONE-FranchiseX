@@ -7,6 +7,7 @@ import { useGetFranchisorOptionsQuery, useGetPartnersQuery, useUpdatePartnerMuta
 import { useAuth } from "../../../store/hooks";
 import { Badge, Empty, ErrorBox, Head, Modal, Page, Pager, dayY, inrShort, num, query, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
+import ManageFranchisee from "../dash/ManageFranchisee";
 
 const TITLE = { franchisor: "Franchisor Management", franchisee: "Franchisee Management", collaborator: "Collaborator Management", admin: "Users & Roles" };
 const SUB = {
@@ -68,13 +69,14 @@ export default function Partners() {
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
+  const [fx, setFx] = useState(null); // franchisor managing a franchisee of their state
   const { data, error, isFetching, refetch } = useGetPartnersQuery({ type, q, status, page, limit: 20 });
   const toast = useToast();
   const title = role === "franchisor" && type === "collaborator" ? "Collaborators" : TITLE[type] || "Partners";
   const filterKey = { franchisor: "franchisor", franchisee: "franchisee" }[type] || "referrer";
   return (
     <Page crumb={title}>
-      <Head title={title} sub={role === "franchisor" ? "Only partners in your districts are shown." : SUB[type]} inline>
+      <Head title={title} sub={role === "franchisor" ? (type === "franchisee" ? "Every franchisee of your state. Use Manage to update their details, status or sign-in." : "Only partners in your districts are shown.") : SUB[type]} inline>
         <label htmlFor="pq" className="cr-sr">Search</label>
         <input id="pq" className="cr-inp cr-hsearch" placeholder="Name, email, district…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         {type !== "admin" && (
@@ -116,6 +118,7 @@ export default function Partners() {
                   <td style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                     {type !== "admin" && <Link className="cr-btn cr-sm" to={`/account/tracking${query({ [filterKey]: p.id })}`}>Referrals</Link>}
                     {data.canManage && (p.role === "user" || data.canChangeRole) && <button type="button" className="cr-btn cr-sm" onClick={() => setEdit(p)}>Manage</button>}
+                    {!data.canManage && data.canManageFranchisee && p.accountType === "franchisee" && <button type="button" className="cr-btn cr-sm cr-p" onClick={() => setFx(p)}>Manage</button>}
                   </td>
                 </tr>
               ))}
@@ -127,6 +130,7 @@ export default function Partners() {
         {data && <Pager page={data.page} limit={data.limit} total={data.total} onPage={setPage} />}
       </section>
       {edit && <EditPartner p={edit} canChangeRole={data?.canChangeRole} onClose={() => setEdit(null)} toast={toast} />}
+      {fx && <ManageFranchisee p={fx} onClose={() => setFx(null)} toast={toast} />}
       {toast.node}
     </Page>
   );
