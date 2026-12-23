@@ -17,7 +17,7 @@ import {
   documentUrl,
 } from "../../../store/api/crmApi";
 import { useAuth } from "../../../store/hooks";
-import { Badge, DocBadge, Empty, ErrorBox, Loading, Modal, MoreLink, Page, PayBadge, dateTime, day, dayY, initials, inr, openSignedDocument, useToast } from "../kit";
+import { Badge, DocBadge, Empty, ErrorBox, Loading, Modal, MoreLink, Page, PayBadge, dateTime, day, dayY, emiSplit, initials, inr, todayISO, openSignedDocument, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
 
 const TAB_ON = { minHeight: "40px", padding: "0 14px", border: 0, borderBottom: "2px solid #0f766e", background: "none", font: "inherit", fontWeight: 700, color: "#0f766e", cursor: "pointer" };
@@ -56,7 +56,7 @@ function RevealModal({ c, field, onClose, toast }) {
 function StageModal({ c, preset, onClose, toast }) {
   const [stage, setStageV] = useState(preset || FLOW[Math.min(FLOW.length - 1, FLOW.indexOf(c.stage) + 1)] || "Under Review");
   const [note, setNote] = useState("");
-  const [due, setDue] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+  const [due, setDue] = useState(todayISO(30));
   const [setStage, { isLoading }] = useSetStageMutation();
   const save = async () => {
     try {
@@ -153,6 +153,8 @@ function DocumentsPanel({ c, admin, toast }) {
   const [busy, setBusy] = useState("");
   const onFile = async (kind, file) => {
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return toast.error("The file is larger than 5 MB.");
+    if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) return toast.error("Upload a JPG, PNG or PDF file.");
     setBusy(kind);
     try {
       await upload({ id: c.id, kind, file }).unwrap();
@@ -328,7 +330,7 @@ export default function CandidateDetails() {
               <div className="cr-k4" style={{ gap: "10px" }}>
                 <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">Total payable</span><span className="cr-kv" style={{ fontSize: "20px" }}>{inr(c.fees.finalPayable)}</span></div>
                 <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">Paid</span><span className="cr-kv" style={{ fontSize: "20px" }}>{inr(c.paidAmount)}</span></div>
-                <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">EMI plan</span><span className="cr-kv" style={{ fontSize: "20px" }}>{c.fees.tenure} × {inr(c.fees.emi)}</span></div>
+                <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">EMI plan</span><span className="cr-kv" style={{ fontSize: "20px" }}>{emiSplit(c.fees.finalPayable, c.fees.emi, c.fees.tenure)}</span></div>
                 <div className="cr-kp" style={{ background: "#f8fafc" }}><span className="cr-kl">First EMI</span><span className="cr-kv" style={{ fontSize: "20px" }}>{c.fees.firstDueDate ? day(c.fees.firstDueDate) : "After admission"}</span></div>
               </div>
             </section>

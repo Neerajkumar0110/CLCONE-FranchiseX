@@ -36,7 +36,7 @@ function getAssistantReply(message) {
 
 export default function FloatingCareerAdvice() {
   const [open, setOpen] = useState(false);
-  const [greetingVisible, setGreetingVisible] = useState(true);
+  const [greetingVisible, setGreetingVisible] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState([
     {

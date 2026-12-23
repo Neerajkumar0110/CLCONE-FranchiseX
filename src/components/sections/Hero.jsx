@@ -27,7 +27,7 @@ const heroBubbles = Array.from({ length: 18 }, (_, index) => ({
 
 const slides = [
   {
-    eyebrow: "TRUSTED BY 15K+ LEARNERS & PARTNERS",
+    eyebrow: "TRUSTED BY 15,000+ LEARNERS",
     title: (
       <>
         Find Your Perfect <em>Franchise Opportunity</em>

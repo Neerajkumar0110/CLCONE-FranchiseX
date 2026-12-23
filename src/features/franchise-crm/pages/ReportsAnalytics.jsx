@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useGetReportQuery, useGetStatesQuery } from "../../../store/api/crmApi";
 import { useAuth } from "../../../store/hooks";
-import { Empty, ErrorBox, Head, HBars, Loading, Page, num, query, useDownload, useToast } from "../kit";
+import { Empty, ErrorBox, Head, HBars, Loading, Page, monthLabel, num, query, useDownload, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
 
 const COLORS = { franchisee: "#0b4f49", franchisor: "#1f857b", collaborator: "#5fb3aa", admin: "#94a3b8" };
@@ -16,6 +16,8 @@ export default function ReportsAnalytics() {
   const { data: r, error, isFetching, refetch } = useGetReportQuery(f);
   const toast = useToast();
   const dl = useDownload(toast);
+  // a franchisee only sees its own source (plus any other source that really has referrals)
+  const sources = (r?.sources || []).filter((s) => role !== "franchisee" || s.type === "franchisee" || s.n > 0);
   const peak = r ? Math.max(1, ...r.monthly.map((m) => m.referrals)) : 1;
   const last = r?.monthly.at(-1);
   const saved = [
@@ -63,28 +65,28 @@ export default function ReportsAnalytics() {
               <div className="cr-bars" style={{ gap: "18px" }}>
                 {r.monthly.map((m) => (
                   <div key={m.month} className="cr-bar" style={{ flexDirection: "row", alignItems: "flex-end", gap: "3px" }}>
-                    <i style={{ width: "45%", height: `${Math.max(2, (m.referrals / peak) * 100)}%`, background: "#9fd3cc" }} title={`${m.month}: ${m.referrals} referrals`} />
-                    <i style={{ width: "45%", height: `${Math.max(2, (m.admissions / peak) * 100)}%`, background: "#0b4f49" }} title={`${m.month}: ${m.admissions} admissions`} />
+                    <i style={{ width: "45%", height: `${Math.max(2, (m.referrals / peak) * 100)}%`, background: "#9fd3cc" }} title={`${monthLabel(m.month)}: ${m.referrals} referrals`} />
+                    <i style={{ width: "45%", height: `${Math.max(2, (m.admissions / peak) * 100)}%`, background: "#0b4f49" }} title={`${monthLabel(m.month)}: ${m.admissions} admissions`} />
                   </div>
                 ))}
               </div>
-              <div className="cr-xl" style={{ gap: "18px" }}>{r.monthly.map((m) => <span key={m.month}>{m.month}</span>)}</div>
-              {last && <p style={{ margin: "10px 0 0", fontSize: "12px", color: "#5b6b79" }}>{last.month}: {num(last.referrals)} referrals, {num(last.admissions)} admissions{last.referrals ? ` (${Math.round((last.admissions / last.referrals) * 1000) / 10}%)` : ""}. Hover a bar for its value.</p>}
+              <div className="cr-xl" style={{ gap: "18px" }}>{r.monthly.map((m) => <span key={m.month}>{monthLabel(m.month)}</span>)}</div>
+              {last && <p style={{ margin: "10px 0 0", fontSize: "12px", color: "#5b6b79" }}>{monthLabel(last.month)}: {num(last.referrals)} referral{last.referrals === 1 ? "" : "s"}, {num(last.admissions)} admission{last.admissions === 1 ? "" : "s"}{last.referrals ? ` (${Math.round((last.admissions / last.referrals) * 1000) / 10}%)` : ""}. Hover a bar for its value.</p>}
             </section>
             <section className="cr-cd" aria-label="Referrals by source">
-              <div className="cr-ch"><h2>Where referrals come from</h2><span>{num(r.total)} referrals · {r.period.label}</span></div>
+              <div className="cr-ch"><h2>Where referrals come from</h2><span>{num(r.total)} referral{r.total === 1 ? "" : "s"} · {r.period.label}</span></div>
               <div style={{ display: "flex", height: "26px", borderRadius: "6px", overflow: "hidden", gap: "2px", background: "#eef2f6" }}>
                 {r.sources.filter((s) => s.n).map((s) => <span key={s.type} style={{ width: `${s.pct}%`, background: COLORS[s.type] }} title={`${NAMES[s.type]} ${s.n}`} />)}
               </div>
               <div className="cr-g2" style={{ gap: "10px 18px", marginTop: "14px", fontSize: "13px" }}>
-                {r.sources.map((s) => (
+                {sources.map((s) => (
                   <span key={s.type} style={{ display: "flex", justifyContent: "space-between" }}>
                     <span style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}><i style={{ width: "10px", height: "10px", borderRadius: "2px", background: COLORS[s.type] }} />{NAMES[s.type]}</span>
                     <b>{num(s.n)} · {s.pct}%</b>
                   </span>
                 ))}
               </div>
-              {r.divisions.map((d) => <div key={d.division} className="cr-kv2" style={d.division === "B2C Internship" ? { marginTop: "12px" } : undefined}><span>{d.division}</span><b>{num(d.referrals)} referrals · {num(d.admitted)} admitted</b></div>)}
+              {r.divisions.map((d) => <div key={d.division} className="cr-kv2" style={d.division === "B2C Internship" ? { marginTop: "12px" } : undefined}><span>{d.division}</span><b>{num(d.referrals)} referral{d.referrals === 1 ? "" : "s"} · {num(d.admitted)} admitted</b></div>)}
             </section>
           </div>
           <div className="cr-g2">

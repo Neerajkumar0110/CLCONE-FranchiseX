@@ -25,7 +25,27 @@ import {
   Building2,
   Globe2,
   Cpu,
+  Landmark,
+  BadgeCheck,
+  ExternalLink,
+  Phone,
+  ClipboardCheck,
+  Award,
+  UserCheck,
+  CircleCheck,
+  Factory,
+  Banknote,
+  Zap,
+  Car,
+  ShoppingBag,
+  Monitor,
+  Target,
+  TrendingUp,
+  BookOpenCheck,
+  Download,
+  Users,
 } from "lucide-react";
+import { PMIS } from "../config/site";
 import Hero from "../components/sections/Hero";
 import {
   WHY_CHOOSE,
@@ -83,7 +103,64 @@ const TICKER = [
   "Verified Brands",
 ];
 
-function VerticalCard({ v, i }) {
+const PMIS_BENEFITS = [
+  { icon: Landmark, title: "Real-life experience", text: "Work inside India's top companies and learn how real businesses run." },
+  { icon: Wallet, title: "Monthly assistance", text: "A monthly stipend shared by the Government of India and the host company." },
+  { icon: Award, title: "One-time grant", text: "A one-time government grant for incidental expenses, plus a completion certificate." },
+  { icon: ShieldCheck, title: "Insurance cover", text: "Life and accident insurance cover during the internship." },
+];
+const PMIS_ELIGIBILITY = [
+  "Indian citizen within the age band set by the Ministry of Corporate Affairs",
+  "Not in full-time employment or full-time education",
+  "Class 10 / 12, ITI, diploma or graduate-level qualification",
+  "Meets the family-income and other conditions listed on the official portal",
+];
+const PMIS_STEPS = [
+  { title: "Register", text: "Create your free profile on the official PMIS portal with Aadhaar / e-KYC." },
+  { title: "Add your details", text: "Fill in your education, skills and preferences and upload your certificates." },
+  { title: "Apply to postings", text: "Browse internships from partner companies and apply while windows are open." },
+  { title: "Accept & start", text: "Accept an offer, join your company and complete the internship." },
+];
+const PMIS_FAQS = [
+  { q: "Who runs the Prime Minister's Internship Scheme?", a: "It is an initiative of the Ministry of Corporate Affairs, Government of India. Registration and applications happen only on the official PMIS portal." },
+  { q: "Is there a fee to apply?", a: "No. Registration on the official portal is free. Be careful of anyone asking you for money to get a PMIS internship." },
+  { q: "Where do I check the latest eligibility, stipend and duration?", a: "These rules can be revised by the Ministry, so always confirm the current details on pminternship.mca.gov.in or the helpline before you apply." },
+  { q: "Can foreign nationals apply?", a: "No. The scheme is for Indian citizens who meet the eligibility conditions on the official portal." },
+  { q: "How can Career Lab Consulting help?", a: "We share guidance on career paths, skills and internships so you can prepare a strong profile. Your application itself is made on the official portal." },
+];
+
+const PMIS_ABOUT = [
+  { icon: Landmark, title: "About the scheme", text: "The Prime Minister's Internship Scheme gives young people a structured internship with leading companies, so they can learn on the job and understand what a workplace expects." },
+  { icon: BadgeCheck, title: "Ministry of Corporate Affairs", text: "The Ministry of Corporate Affairs (MCA), Government of India, is the nodal ministry for PMIS. It runs the official portal where candidates register and companies post internships." },
+  { icon: Users, title: "Government of India", text: "PMIS is part of the Government's push for youth employability and skilling, bringing industry and young talent together." },
+];
+const PMIS_SECTORS = [
+  { icon: Banknote, label: "Banking & Finance" },
+  { icon: Factory, label: "Manufacturing" },
+  { icon: Zap, label: "Energy" },
+  { icon: Car, label: "Automotive" },
+  { icon: ShoppingBag, label: "FMCG & Retail" },
+  { icon: Monitor, label: "IT & Services" },
+];
+const PMIS_CAREER = [
+  { icon: Target, title: "Discover", text: "Try a real role and find out what suits you." },
+  { icon: BookOpenCheck, title: "Learn", text: "Build practical, on-the-job skills with mentors." },
+  { icon: Award, title: "Get certified", text: "Complete the internship and earn a certificate." },
+  { icon: TrendingUp, title: "Grow", text: "Use the experience for jobs, apprenticeships or further study." },
+];
+const PMIS_YOUTH = [
+  { icon: GraduationCap, title: "Skill development", text: "Hands-on training that classrooms rarely give." },
+  { icon: BriefcaseBusiness, title: "Employability", text: "A stronger CV and real workplace exposure." },
+  { icon: Rocket, title: "Confidence", text: "Learn professional communication and teamwork." },
+  { icon: Handshake, title: "Opportunity for all", text: "Open to young people across India who meet the criteria." },
+];
+const PMIS_SUPPORT = [
+  "Career counselling to choose the right path",
+  "Skill and training programmes to get job-ready",
+  "Profile, CV and interview preparation",
+];
+
+export function VerticalCard({ v, i }) {
   const look = VERTICAL[v.visual] || VERTICAL.ai;
   const { Icon } = look;
   return (
@@ -148,7 +225,7 @@ export default function Home({ results = [] }) {
             <div className="ab-head" data-reveal="up">
               <div className="ab-eyebrow">PREMIUM PARTNERS</div>
               <h2 className="ab-h2">Premium Franchise Opportunities</h2>
-              <p className="ab-p hm-sub">Verified, established brands with proven business models.</p>
+              <p className="ab-p hm-sub">Career Lab Consulting's own services, platforms and opportunities.</p>
             </div>
             <div className="hm-verts">
               {results.map((v, i) => (
@@ -288,6 +365,259 @@ export default function Home({ results = [] }) {
                   </li>
                 ))}
               </ol>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------- Prime Minister's Internship Scheme (PMIS) ---------------- */}
+        <section className="ab-sec pmis" id="pmis" aria-labelledby="pmis-title">
+          <div className="ab-wrap">
+            <div className="ab-head" data-reveal="up">
+              <div className="ab-eyebrow">GOVERNMENT INITIATIVE</div>
+              <h2 className="ab-h2" id="pmis-title">Prime Minister&apos;s Internship Scheme (PMIS)</h2>
+              <p className="ab-p hm-sub">
+                An initiative of the Ministry of Corporate Affairs, Government of India, that gives
+                young people real-life exposure to business in India&apos;s top companies.
+              </p>
+            </div>
+
+            <div className="pmis-banner" data-reveal="zoom">
+              <div className="pmis-banner-text">
+                <span className="pmis-badge">
+                  <Landmark size={14} /> Ministry of Corporate Affairs · Government of India
+                </span>
+                <h3>Real work experience. Real career momentum.</h3>
+                <p>
+                  Learn how top companies work, build job-ready skills and take your first confident step
+                  into a career with the Prime Minister&apos;s Internship Scheme.
+                </p>
+                <div className="pmis-banner-cta">
+                  <a className="btn" href={PMIS.portalUrl} target="_blank" rel="noreferrer">
+                    Visit official portal <ExternalLink size={16} />
+                  </a>
+                  <Link className="btn ghost" to="/contact">
+                    Get career guidance
+                  </Link>
+                </div>
+              </div>
+              <div className="pmis-banner-art" aria-hidden={PMIS.banner ? undefined : "true"}>
+                {PMIS.banner ? (
+                  <img src={PMIS.banner} alt="Prime Minister's Internship Scheme" loading="lazy" />
+                ) : (
+                  <div className="pmis-orbit">
+                    <span className="pmis-core"><Landmark size={34} /></span>
+                    <span className="pmis-sat s1"><GraduationCap size={20} /></span>
+                    <span className="pmis-sat s2"><BriefcaseBusiness size={20} /></span>
+                    <span className="pmis-sat s3"><Award size={20} /></span>
+                    <span className="pmis-sat s4"><Rocket size={20} /></span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {PMIS.partnerConfirmed && PMIS.partnerStatement ? (
+              <div className="pmis-partner" data-reveal="up">
+                {PMIS.logo && <img src={PMIS.logo} alt="PMIS" loading="lazy" />}
+                <p>
+                  <BadgeCheck size={18} /> {PMIS.partnerStatement}
+                </p>
+                {PMIS.partnerContributions.length > 0 && (
+                  <ul className="pmis-contrib">
+                    {PMIS.partnerContributions.map((c) => (
+                      <li key={c}>
+                        <CircleCheck size={15} /> {c}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <p className="pmis-note" data-reveal="up">
+                <Landmark size={16} /> Shared by Career Lab Consulting for awareness. PMIS is run by the
+                Government of India - official details and applications are only on the PMIS portal.
+              </p>
+            )}
+
+            <div className="pmis-about">
+              {PMIS_ABOUT.map((a, i) => (
+                <article key={a.title} className="ab-card pmis-abt" data-reveal="up" style={{ "--d": `${i * 90}ms` }}>
+                  <a.icon size={22} />
+                  <h3>{a.title}</h3>
+                  <p>{a.text}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="pmis-benefits">
+              {PMIS_BENEFITS.map((b, i) => (
+                <article
+                  key={b.title}
+                  className="ab-card ab-spotlight pmis-benefit"
+                  data-reveal="zoom"
+                  style={{ "--d": `${i * 90}ms` }}
+                  onMouseMove={onSpot}
+                >
+                  <span className="ab-icon">
+                    <b.icon size={21} />
+                  </span>
+                  <h3>{b.title}</h3>
+                  <p>{b.text}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="pmis-cols">
+              <div className="ab-card pmis-panel" data-reveal="left">
+                <h3>
+                  <UserCheck size={20} /> Who can apply
+                </h3>
+                <ul className="pmis-list">
+                  {PMIS_ELIGIBILITY.map((t) => (
+                    <li key={t}>
+                      <CircleCheck size={16} /> {t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="pmis-fine">
+                  Age limit, stipend and duration are set by the Ministry and may be revised - check the
+                  official portal for the latest rules.
+                </p>
+              </div>
+
+              <div className="ab-card pmis-panel" data-reveal="right">
+                <h3>
+                  <ClipboardCheck size={20} /> How to apply
+                </h3>
+                <ol className="pmis-steps">
+                  {PMIS_STEPS.map((s, i) => (
+                    <li key={s.title}>
+                      <span className="pmis-no">{i + 1}</span>
+                      <div>
+                        <b>{s.title}</b>
+                        <p>{s.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+
+            <div className="pmis-cols">
+              <div className="ab-card pmis-panel" data-reveal="left">
+                <h3>
+                  <BriefcaseBusiness size={20} /> Internship opportunities
+                </h3>
+                <p className="pmis-lead">
+                  Partner companies post internships across many sectors. Roles, locations and openings vary,
+                  so browse the live postings on the official portal.
+                </p>
+                <div className="pmis-chips">
+                  {PMIS_SECTORS.map((c) => (
+                    <span key={c.label} className="pmis-chip">
+                      <c.icon size={15} /> {c.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="ab-card pmis-panel" data-reveal="right">
+                <h3>
+                  <TrendingUp size={20} /> Career development
+                </h3>
+                <ol className="pmis-path">
+                  {PMIS_CAREER.map((c) => (
+                    <li key={c.title}>
+                      <span className="pmis-path-ic"><c.icon size={16} /></span>
+                      <div>
+                        <b>{c.title}</b>
+                        <p>{c.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+
+            <div className="pmis-youth-head" data-reveal="up">
+              <h3>Youth empowerment &amp; skill development</h3>
+            </div>
+            <div className="pmis-benefits pmis-youth">
+              {PMIS_YOUTH.map((b, i) => (
+                <article key={b.title} className="ab-card ab-spotlight pmis-benefit" data-reveal="zoom" style={{ "--d": `${i * 90}ms` }} onMouseMove={onSpot}>
+                  <span className="ab-icon"><b.icon size={21} /></span>
+                  <h3>{b.title}</h3>
+                  <p>{b.text}</p>
+                </article>
+              ))}
+            </div>
+
+            {!(PMIS.partnerConfirmed && PMIS.partnerStatement) && (
+              <div className="ab-card pmis-support" data-reveal="up">
+                <h3>
+                  <Handshake size={20} /> How Career Lab Consulting supports aspirants
+                </h3>
+                <ul className="pmis-list">
+                  {PMIS_SUPPORT.map((t) => (
+                    <li key={t}>
+                      <CircleCheck size={16} /> {t}
+                    </li>
+                  ))}
+                </ul>
+                <p className="pmis-fine">
+                  These are Career Lab Consulting&apos;s own services to help you prepare. They are separate from
+                  the official scheme, and applications are made only on the PMIS portal.
+                </p>
+              </div>
+            )}
+
+            <div className="pmis-guides" data-reveal="up">
+              <h3>Scheme guidelines</h3>
+              <div>
+                <a href={PMIS.userManualUrl} target="_blank" rel="noreferrer">
+                  <Download size={15} /> Official user manual (PDF)
+                </a>
+                <a href={PMIS.partnerCompaniesUrl} target="_blank" rel="noreferrer">
+                  <Download size={15} /> Partner companies list (PDF)
+                </a>
+                <a href={PMIS.portalUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink size={15} /> Official PMIS portal
+                </a>
+              </div>
+            </div>
+
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: PMIS_FAQS.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                }),
+              }}
+            />
+            <div className="pmis-faq" data-reveal="up">
+              <h3>PMIS FAQs</h3>
+              {PMIS_FAQS.map((f) => (
+                <details key={f.q}>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
+
+            <div className="pmis-cta" data-reveal="up">
+              <a className="btn" href={PMIS.portalUrl} target="_blank" rel="noreferrer">
+                Apply on the official PMIS portal <ExternalLink size={16} />
+              </a>
+              <Link className="btn ghost" to="/contact">
+                Talk to our career experts <ArrowRight size={16} />
+              </Link>
+              <span className="pmis-help">
+                <Phone size={15} /> PMIS helpline: {PMIS.helpline}
+              </span>
             </div>
           </div>
         </section>

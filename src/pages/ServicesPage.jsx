@@ -22,8 +22,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  Pause,
-  Play,
 } from "lucide-react";
 import {
   SERVICES,
@@ -103,10 +101,9 @@ export default function ServicesPage() {
 
   // services showcase: auto-rotates, pauses on hover / when paused
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [cycle, setCycle] = useState(0); // restarts the progress bar
-  const running = !paused && !hover && !reduceMotion();
+  const running = !hover && !reduceMotion();
 
   useEffect(() => {
     if (!running) return undefined;
@@ -254,14 +251,6 @@ export default function ServicesPage() {
                   </button>
                 );
               })}
-              <button
-                type="button"
-                className="sv-pause"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? "Play" : "Pause"}
-              >
-                {paused ? <Play size={14} /> : <Pause size={14} />} {paused ? "Auto play" : "Pause"}
-              </button>
             </div>
 
             <div className="sv-panel" role="tabpanel" key={active}>

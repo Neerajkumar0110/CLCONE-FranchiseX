@@ -11,6 +11,7 @@ import {
   BarChart3,
   LogOut,
   Store,
+  Globe,
 } from "lucide-react";
 import Logo from "../common/Logo";
 import { NAV_LINKS, SITE } from "../../config/site";
@@ -99,13 +100,25 @@ export default function Header({ query, onQueryChange }) {
             ariaLabel="Search services and franchises"
           />
 
-          <Link
-            className="btn header-list-business"
-            to="/list-your-business"
-            onClick={() => setOpen(false)}
-          >
-            <Store size={16} /> List Your Business
-          </Link>
+          {currentUser ? (
+            <a
+              className="btn header-list-business"
+              href={SITE.buildWebsiteUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              <Globe size={16} /> Build Your Website
+            </a>
+          ) : (
+            <Link
+              className="btn header-list-business"
+              to="/list-your-business"
+              onClick={() => setOpen(false)}
+            >
+              <Store size={16} /> List Your Business
+            </Link>
+          )}
 
           {currentUser ? (
             <div className="header-account-wrap" ref={accountMenuRef}>

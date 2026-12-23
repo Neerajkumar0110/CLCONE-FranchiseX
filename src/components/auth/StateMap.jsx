@@ -67,14 +67,10 @@ export function IndiaMap({ stateName, franchisors = [], loading }) {
       return;
     }
     const b = el.getBBox();
-    const [, , W, H] = data.viewBox.split(" ").map(Number);
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
-    const s = Math.max(1, Math.min(1.6, 190 / Math.max(b.width, b.height, 1)));
-    // move the state most of the way to the middle, keep India around it
-    const tx = W / 2 + (cx - W / 2) * 0.25 - s * cx;
-    const ty = H / 2 + (cy - H / 2) * 0.25 - s * cy;
-    setFocus({ cx, cy, s, tx, ty });
+    // Full map stays visible (no zoom / crop); the state is only highlighted.
+    setFocus({ cx, cy, s: 1, tx: 0, ty: 0 });
   }, [sel, data]);
 
   if (!data) {
@@ -156,9 +152,108 @@ export function IndiaMap({ stateName, franchisors = [], loading }) {
 
 // Franchisor list, or "Do you want to become the Franchisor?" — used beside the
 // map (desktop) and inside the form (mobile).
-export function StateMatchCard({ stateName, status, franchisors = [], joinAs, onChoose, locked, className = "" }) {
+export function StateMatchCard({ stateName, status, franchisors = [], joinAs, onChoose, locked, popup = false, className = "" }) {
+  // popup (desktop, beside the map): the "how do you want to join" tile opens as a popup
+  // over the map and closes once an option is chosen, so the map stays fully visible.
+  const [pickerOpen, setPickerOpen] = useState(true);
+  useEffect(() => setPickerOpen(true), [stateName, status]);
   if (!stateName) return null;
+  const choose = (key) => {
+    onChoose?.(key);
+    setPickerOpen(false);
+  };
+  // The "Become the Franchisor / Join as a Franchisee" tiles. `pick` is called with the chosen key.
+  const choicesUi = (pick) => (
+    <>
+      <h4 className="sm-q">
+        You can be the <span>first Franchisor</span> in {stateName}.
+        <small>Choose how you want to join:</small>
+      </h4>
+      <div className="sm-choice" role="radiogroup" aria-label={`How do you want to join in ${stateName}?`}>
+        {[
+          {
+            key: "franchisor",
+            Icon: Crown,
+            title: "Become the Franchisor",
+            text: `Lead ${stateName}. New franchisees here join under you.`,
+            tag: "1 per state",
+          },
+          {
+            key: "franchisee",
+            Icon: UserRound,
+            title: "Join as a Franchisee",
+            text: `Run your own franchise unit in ${stateName}.`,
+          },
+        ].map((o) => {
+          const on = joinAs === o.key;
+          return (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className={`sm-opt ${o.key}${on ? " on" : ""}`}
+              onClick={() => pick(o.key)}
+            >
+              <span className="sm-opt-ic">
+                <o.Icon size={20} />
+              </span>
+              <span className="sm-opt-t">
+                <strong>
+                  {o.title}
+                  {o.tag && <em>{o.tag}</em>}
+                </strong>
+                <small>{o.text}</small>
+              </span>
+              <span className="sm-opt-radio" aria-hidden="true">
+                {on && <Check size={13} strokeWidth={3.5} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
   const one = franchisors.length === 1 ? franchisors[0] : null;
+  const asLabel = joinAs === "franchisor" ? "Franchisor" : "Franchisee";
+
+  // Desktop (beside the map): compact card under the map + the choice tiles as a popup that
+  // closes as soon as an option is chosen, so the whole map stays visible.
+  if (popup && status === "none" && !locked) {
+    return (
+      <>
+        <div className={`sm-card is-none sm-card-compact ${className}`.trim()}>
+          <p className="sm-card-eyebrow">
+            <Store size={14} /> NO FRANCHISOR IN {stateName.toUpperCase()} YET
+          </p>
+          <p className="sm-result">
+            {joinAs ? <Check size={15} /> : <Crown size={15} />}
+            <span>
+              {joinAs ? (
+                <>You&apos;ll register as a <b>{asLabel}</b>{joinAs === "franchisor" ? ` for ${stateName}` : ""}.</>
+              ) : (
+                <>Choose how you want to join {stateName}.</>
+              )}
+            </span>
+            <button type="button" className="sm-change" onClick={() => setPickerOpen(true)}>
+              {joinAs ? "Change" : "Choose"}
+            </button>
+          </p>
+        </div>
+        {pickerOpen && (
+          <div className="sm-pop-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setPickerOpen(false)}>
+            <div className="sm-pop" role="dialog" aria-modal="true" aria-label={`How do you want to join in ${stateName}?`}>
+              <button type="button" className="sm-pop-close" onClick={() => setPickerOpen(false)} aria-label="Close">
+                ×
+              </button>
+              {choicesUi(choose)}
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div className={`sm-card is-${status} ${className}`.trim()} key={`${stateName}-${status}`}>
       {status === "loading" && (
@@ -212,53 +307,7 @@ export function StateMatchCard({ stateName, status, franchisors = [], joinAs, on
             </p>
           ) : (
             <>
-              <h4 className="sm-q">
-                You can be the <span>first Franchisor</span> in {stateName}.
-                <small>Choose how you want to join:</small>
-              </h4>
-              <div className="sm-choice" role="radiogroup" aria-label={`How do you want to join in ${stateName}?`}>
-                {[
-                  {
-                    key: "franchisor",
-                    Icon: Crown,
-                    title: "Become the Franchisor",
-                    text: `Lead ${stateName}. New franchisees here join under you.`,
-                    tag: "1 per state",
-                  },
-                  {
-                    key: "franchisee",
-                    Icon: UserRound,
-                    title: "Join as a Franchisee",
-                    text: `Run your own franchise unit in ${stateName}.`,
-                  },
-                ].map((o) => {
-                  const on = joinAs === o.key;
-                  return (
-                    <button
-                      key={o.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      className={`sm-opt ${o.key}${on ? " on" : ""}`}
-                      onClick={() => onChoose?.(o.key)}
-                    >
-                      <span className="sm-opt-ic">
-                        <o.Icon size={20} />
-                      </span>
-                      <span className="sm-opt-t">
-                        <strong>
-                          {o.title}
-                          {o.tag && <em>{o.tag}</em>}
-                        </strong>
-                        <small>{o.text}</small>
-                      </span>
-                      <span className="sm-opt-radio" aria-hidden="true">
-                        {on && <Check size={13} strokeWidth={3.5} />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {choicesUi(onChoose)}
               {joinAs && (
                 <p className="sm-result">
                   <Check size={15} />

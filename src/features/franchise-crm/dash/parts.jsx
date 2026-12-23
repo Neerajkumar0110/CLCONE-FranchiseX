@@ -1,6 +1,6 @@
 // Shared animated pieces for the franchisor / franchisee dashboards (dx-*).
 import { useEffect, useRef, useState } from "react";
-import { initials, num } from "../kit";
+import { initials, monthLabel, num } from "../kit";
 import "./dash.css";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -59,10 +59,10 @@ export function DualBars({ a, b, aLabel = "Referrals", bLabel = "Admissions" }) 
           return (
             <div className={`dx-col${i === a.length - 1 ? " now" : ""}`} key={m.key || m.month} style={{ "--i": i }}>
               <div className="dx-col-bars">
-                <i className="dx-ba" style={{ "--h": `${Math.max(3, (m.value / max) * 100)}%` }} title={`${m.month}: ${num(m.value)} ${aLabel.toLowerCase()}`}><em>{m.value || ""}</em></i>
-                {b && <i className="dx-bb" style={{ "--h": `${Math.max(3, (bv / max) * 100)}%` }} title={`${m.month}: ${num(bv)} ${bLabel.toLowerCase()}`}><em>{bv || ""}</em></i>}
+                <i className="dx-ba" style={{ "--h": `${Math.max(3, (m.value / max) * 100)}%` }} title={`${monthLabel(m.month)}: ${num(m.value)} ${aLabel.toLowerCase()}`}><em>{m.value || ""}</em></i>
+                {b && <i className="dx-bb" style={{ "--h": `${Math.max(3, (bv / max) * 100)}%` }} title={`${monthLabel(m.month)}: ${num(bv)} ${bLabel.toLowerCase()}`}><em>{bv || ""}</em></i>}
               </div>
-              <span>{m.month}</span>
+              <span>{monthLabel(m.month)}</span>
             </div>
           );
         })}
@@ -147,7 +147,7 @@ export const ago = (d) => {
   const h = Math.round(m / 60);
   if (h < 24) return `Active ${h} h ago`;
   const dd = Math.round(h / 24);
-  return dd < 30 ? `Active ${dd} day${dd === 1 ? "" : "s"} ago` : `Last seen ${new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
+  return dd < 30 ? `Active ${dd} day${dd === 1 ? "" : "s"} ago` : `Last seen ${monthLabel(new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }))}`;
 };
 
 export const STATUS_COLORS = { Active: "#10b981", Onboarding: "#f59e0b", Inactive: "#94a3b8", Disabled: "#ef4444" };

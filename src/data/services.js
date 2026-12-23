@@ -40,9 +40,9 @@ export const WHY_CHOOSE = [
   },
   {
     icon: "wallet",
-    title: "All Investment Levels",
-    text: "From low-investment micro-franchises to large enterprise brands.",
-    href: "/franchise",
+    title: "Zero Investment Level",
+    text: "Start your franchise journey with zero investment and build your business with expert support.",
+    href: "/list-your-business",
   },
   {
     icon: "link",
@@ -72,7 +72,7 @@ export const WHY_CHOOSE_STATS = [
   { value: "500+", label: "Enterprises served" },
   { value: "30+", label: "Countries reached" },
   { value: "3500+", label: "AI implementations" },
-  { value: "15K+", label: "Learners & partners" },
+  { value: "15,000+", label: "Learners" },
 ];
 
 export const WHY_CHOOSE_USPS = [

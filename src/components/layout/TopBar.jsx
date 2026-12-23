@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../store/hooks";
+import { SITE } from "../../config/site";
 import { roleOf, ROLE_LABEL } from "../../features/franchise-crm/roles";
 import { errorText, useStateFranchisorsQuery } from "../../store/api/franchisexApi";
 import { IndiaMap, StateMatchCard } from "../auth/StateMap";
@@ -443,9 +444,20 @@ export default function TopBar() {
                 </button>
               </>
             )}
-            <Link className="btn sm" to="/list-your-business">
-              List Your Business
-            </Link>
+            {currentUser ? (
+              <a
+                className="btn sm"
+                href={SITE.buildWebsiteUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Build Your Website
+              </a>
+            ) : (
+              <Link className="btn sm" to="/list-your-business">
+                List Your Business
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -494,6 +506,7 @@ export default function TopBar() {
                     joinAs={joinAs}
                     onChoose={setJoinAs}
                     locked={step === "otp"}
+                    popup
                   />
                 </div>
               )}

@@ -128,7 +128,7 @@ export default function Consultation() {
                   <CountryPhoneInput
                     name="phone"
                     required
-                    placeholder="Enter your phone number"
+                    placeholder="Phone number"
                   />
                 </label>
                 <label>

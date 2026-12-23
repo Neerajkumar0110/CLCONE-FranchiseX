@@ -8,7 +8,7 @@ export default function Franchises({ results = [] }) {
         <SectionHeading
           eyebrow="PREMIUM PARTNERS"
           title="Premium Franchise Opportunities"
-          subtitle="Verified, established brands with proven business models."
+          subtitle="Career Lab Consulting's own services, platforms and opportunities."
         />
         <div className="grid verticals-grid">
           {results.map((vertical) => (

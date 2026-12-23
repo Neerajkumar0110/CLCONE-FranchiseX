@@ -4,14 +4,14 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useGetCandidateFeesQuery, useRecordPaymentMutation, useSendFeeRemindersMutation, usePayIncentiveMutation } from "../../../store/api/crmApi";
 import { useAuth } from "../../../store/hooks";
-import { Badge, Empty, ErrorBox, Kpi, Loading, Modal, Page, Pager, dayY, inr, useDownload, useToast } from "../kit";
+import { Badge, Empty, ErrorBox, Kpi, Loading, Modal, Page, Pager, dayY, emiSplit, inr, todayISO, useDownload, useToast } from "../kit";
 import { isAdminRole, roleOf } from "../roles";
 import FeesList from "./FeesList";
 
 function PaymentModal({ f, onClose, toast }) {
   const next = f.summary.next;
   const [amount, setAmount] = useState(next ? String(next.amount) : "");
-  const [paidAt, setPaidAt] = useState(new Date().toISOString().slice(0, 10));
+  const [paidAt, setPaidAt] = useState(todayISO());
   const [mode, setMode] = useState("UPI");
   const [reference, setReference] = useState("");
   const [record, { isLoading }] = useRecordPaymentMutation();
@@ -20,7 +20,7 @@ function PaymentModal({ f, onClose, toast }) {
       <p style={{ margin: 0, fontSize: "13px", color: "#3e4c59" }}>Pays whole instalments, oldest first. Next: EMI {next?.no} of {next?.of} · {inr(next?.amount)}.</p>
       <div className="cr-f2">
         <div><label className="cr-lbl" htmlFor="pa">Amount received (₹)</label><input id="pa" className="cr-inp" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} /></div>
-        <div><label className="cr-lbl" htmlFor="pd">Paid on</label><input id="pd" type="date" className="cr-inp" value={paidAt} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setPaidAt(e.target.value)} /></div>
+        <div><label className="cr-lbl" htmlFor="pd">Paid on</label><input id="pd" type="date" className="cr-inp" value={paidAt} max={todayISO()} onChange={(e) => setPaidAt(e.target.value)} /></div>
         <div><label className="cr-lbl" htmlFor="pm">Mode</label><select id="pm" className="cr-inp" value={mode} onChange={(e) => setMode(e.target.value)}>{["UPI", "Bank transfer", "Auto-debit", "Card", "Cheque", "Cash"].map((m) => <option key={m}>{m}</option>)}</select></div>
         <div><label className="cr-lbl" htmlFor="pr">Reference / UTR</label><input id="pr" className="cr-inp" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
       </div>
@@ -37,6 +37,7 @@ function CandidateFees({ id }) {
   const admin = isAdminRole(roleOf(user));
   const { data: f, error, refetch } = useGetCandidateFeesQuery(id);
   const [remind, { isLoading: reminding }] = useSendFeeRemindersMutation();
+  const [reminded, setReminded] = useState(false);
   const [payInc] = usePayIncentiveMutation();
   const [show, setShow] = useState("");
   const [page, setPage] = useState(1);
@@ -58,7 +59,7 @@ function CandidateFees({ id }) {
           <p className="cr-sub"><Link to={`/account/candidate/${f.candidate.id}`} className="cr-mask">{f.candidate.code}</Link> · {f.candidate.technology} · {f.candidate.program} ({f.candidate.durationMonths} months) · referred by {f.candidate.referrer.name}</p>
         </div>
         <div className="cr-acts">
-          {s.scheduled && s.next && <button type="button" className="cr-btn" disabled={reminding} onClick={async () => { try { const r = await remind({ ids: [s.next.id] }).unwrap(); toast.show(r.notified ? "Reminder sent to the referrer." : "No one else to remind."); } catch (e) { toast.error(e); } }}>Send reminder</button>}
+          {s.scheduled && s.next && <button type="button" className="cr-btn" disabled={reminding || reminded} onClick={async () => { try { const r = await remind({ ids: [s.next.id] }).unwrap(); setReminded(true); toast.show(r.notified ? "Reminder sent to the referrer." : "No one else to remind."); } catch (e) { toast.error(e); } }}>{reminded ? "Reminder sent" : "Send reminder"}</button>}
           {s.scheduled && <button type="button" className="cr-btn" disabled={dl.busy} onClick={() => dl.run(`/candidates/${f.candidate.id}/statement.csv`, "statement.csv")}>Download statement</button>}
           {admin && s.scheduled && s.next && <button type="button" className="cr-btn cr-p" onClick={() => setPay(true)}>Record payment</button>}
         </div>
@@ -68,7 +69,7 @@ function CandidateFees({ id }) {
         <Kpi label="Other charges" value={inr(fees.otherCharges)} note="Kit + exam" tone="n" />
         <Kpi label="Total fees" value={inr(fees.total)} note="Before interest" tone="n" />
         <Kpi label="Interest added" value={inr(fees.interest)} note={fees.interest ? `${fees.tenure} months > ${f.rules.noCostMaxMonths}` : "No Cost EMI"} tone={fees.interest ? "w" : "n"} />
-        <Kpi label="Final payable" value={inr(fees.finalPayable)} note={`${fees.tenure} × ${inr(fees.emi)}`} tone="n" />
+        <Kpi label="Final payable" value={inr(fees.finalPayable)} note={emiSplit(fees.finalPayable, fees.emi, fees.tenure)} tone="n" />
         <Kpi label="Outstanding" value={inr(s.outstanding)} note={`${s.paidCount} EMIs paid · ${inr(s.paidAmount)}`} />
       </div>
       <div className="cr-gx">
