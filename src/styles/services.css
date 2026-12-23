@@ -4,7 +4,7 @@
 .sv-sub { max-width: 560px; margin: 0 auto; }
 
 /* ---------- hero: floating stack of service cards ---------- */
-.sv-stack { position: relative; height: 440px; perspective: 1100px; animation: abPop 1.1s .35s var(--ab-ease) both; }
+.sv-stack { position: relative; height: 520px; perspective: 1100px; animation: abPop 1.1s .35s var(--ab-ease) both; }
 .sv-stack-glow {
   position: absolute; inset: 18% 10%; z-index: -1; border-radius: 50%;
   background: radial-gradient(circle, rgba(61,149,255,.45), transparent 65%); filter: blur(40px);
@@ -13,7 +13,7 @@
 @keyframes abPulseGlow { 0%,100% { opacity: .6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
 .sv-float {
   position: absolute; left: 50%; top: calc(4% + var(--i) * 18.5%);
-  width: min(380px, 92%); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px;
+  width: min(400px, 92%); display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-radius: 18px;
   background: rgba(13, 26, 51, .78); border: 1px solid rgba(125,184,255,.22);
   box-shadow: 0 20px 40px -20px rgba(0,0,0,.7); backdrop-filter: blur(10px);
   transform: translateX(calc(-50% + (var(--i) - 2) * 22px)) rotateY(-14deg) rotateX(6deg);
@@ -37,7 +37,7 @@
 }
 .sv-float-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sv-float-t strong { font-size: 15px; color: #fff; }
-.sv-float-t small { font-size: 12.5px; color: var(--ab-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-float-t small { font-size: 12.5px; line-height: 1.35; color: var(--ab-mut); }
 
 /* ---------- services showcase ---------- */
 .sv-show {
@@ -154,14 +154,14 @@
   .sv-pause { align-self: center; margin: 0; }
 }
 @media (max-width: 980px) {
-  .sv-stack { height: 400px; margin-top: 10px; }
+  .sv-stack { height: 500px; margin-top: 10px; }
   .sv-why, .sv-usps { grid-template-columns: repeat(2, 1fr); }
   .sv-panel { grid-template-columns: 1fr; text-align: center; padding: 28px 22px; }
   .sv-panel p { margin-inline: auto; }
   .sv-panel-art { max-width: 220px; }
 }
 @media (max-width: 560px) {
-  .sv-stack { height: 360px; }
+  .sv-stack { height: 540px; }
   .sv-float { width: 88%; transform: translateX(-50%); animation: svIn .9s var(--ab-ease) both; animation-delay: calc(.5s + var(--i) * .12s); }
   .sv-why, .sv-usps { grid-template-columns: 1fr; }
   .sv-usp.wide, .sv-usps .sv-usp:nth-child(2), .sv-usps .sv-usp:nth-child(7) { grid-column: auto; }

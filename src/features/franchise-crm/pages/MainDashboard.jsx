@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useGetDashboardQuery, useGetStatesQuery } from "../../../store/api/crmApi";
-import { Badge, Bars, Empty, ErrorBox, Head, HBars, Kpi, Loading, MoreLink, Page, inrShort, num, pct, query, signed, useDownload, useToast } from "../kit";
+import { monthLabel, Badge, Bars, Empty, ErrorBox, Head, HBars, Kpi, Loading, MoreLink, Page, inrShort, num, pct, query, signed, useDownload, useToast } from "../kit";
 
 const FUNNEL = ["#5fb3aa", "#3f9a91", "#1f857b", "#0f766e", "#0b4f49"];
 
@@ -72,7 +72,7 @@ export default function MainDashboard() {
         <>
           <div className="cr-g3">
             <section className="cr-cd" aria-label="Monthly referrals chart">
-              <div className="cr-ch"><h2>Monthly referrals</h2><span>{d.monthly[0]?.month} – {d.monthly.at(-1)?.month}</span></div>
+              <div className="cr-ch"><h2>Monthly referrals</h2><span>{monthLabel(d.monthly[0]?.month)} – {monthLabel(d.monthly.at(-1)?.month)}</span></div>
               <Bars data={d.monthly} label="referrals" />
             </section>
             <section className="cr-cd" aria-label="District-wise admissions chart">

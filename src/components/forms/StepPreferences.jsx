@@ -1,4 +1,5 @@
 import Field from "./Field";
+import MultiSelectDropdown from "./MultiSelectDropdown";
 import { INDUSTRIES } from "../../data/industries";
 import {
   INVESTMENT_RANGES,
@@ -18,6 +19,11 @@ export default function StepPreferences({
     value: data[k],
     onChange: (e) => onChange(k, e.target.value),
   });
+
+  // franchiseType stays a "A, B" string so the API payload is unchanged.
+  const selectedTypes = data.franchiseType
+    ? data.franchiseType.split(",").map((t) => t.trim()).filter(Boolean)
+    : [];
 
   const toggleSector = (key) => {
     const list = data.sectors.includes(key)
@@ -43,14 +49,16 @@ export default function StepPreferences({
             ))}
           </select>
         </Field>
-        <Field label="Franchise Type">
-          <select {...bind("franchiseType")}>
-            <option value="">-- Select --</option>
-            {FRANCHISE_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </Field>
+        {/* Not wrapped in <Field>: a <label> around the checkbox list would re-click the trigger and close it. */}
+        <div className="fld">
+          <span>Franchise Type</span>
+          <MultiSelectDropdown
+            options={FRANCHISE_TYPES}
+            value={selectedTypes}
+            onChange={(list) => onChange("franchiseType", list.join(", "))}
+            placeholder="-- Select one or more --"
+          />
+        </div>
         <Field label="Preferred State">
           <select {...bind("preferredState")}>
             <option value="">-- Any --</option>

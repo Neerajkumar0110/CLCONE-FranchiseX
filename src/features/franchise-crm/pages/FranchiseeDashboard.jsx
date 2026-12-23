@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { BadgeIndianRupee, BellRing, CalendarClock, Crown, FileCheck2, GraduationCap, Lock, MapPin, Send, Store, Users, Wallet } from "lucide-react";
 import { INTERN_TECHNOLOGIES } from "../../../data/internshipOptions";
 import { useGetCandidatesQuery, useGetDashboardQuery, useSendFeeRemindersMutation } from "../../../store/api/crmApi";
-import { Badge, Empty, ErrorBox, Loading, Page, Pager, PayBadge, day, dayY, inr, inrShort, num, signed, useToast } from "../kit";
+import { Badge, Empty, ErrorBox, Loading, Page, Pager, PayBadge, day, dayY, inr, inrShort, monthLabel, num, signed, useToast } from "../kit";
 import { DualBars, Ring, STATUS_COLORS, Stat } from "../dash/parts";
 
 export default function FranchiseeDashboard() {
@@ -13,6 +13,7 @@ export default function FranchiseeDashboard() {
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value, page: 1 }));
   const { data: list, isFetching } = useGetCandidatesQuery({ stage: f.stage, technology: f.program, page: f.page, limit: 5 });
   const [remind, { isLoading: reminding }] = useSendFeeRemindersMutation();
+  const [reminded, setReminded] = useState(false);
   const toast = useToast();
   const k = d?.kpis;
   const pr = d?.profile;
@@ -77,7 +78,7 @@ export default function FranchiseeDashboard() {
             <section className="dx-card" style={{ "--i": 0 }} aria-label="My monthly referrals chart">
               <div className="dx-card-h"><h2>My referrals &amp; admissions</h2><span>Last 6 months</span></div>
               <DualBars a={d.monthly} b={d.monthlyAdm || null} />
-              {best > 0 && <p className="dx-note">{num(d.monthly.reduce((a, m) => a + m.value, 0))} referrals in 6 months · best month: {d.monthly.filter((m) => m.value === best).map((m) => m.month).join(" and ")} ({best}).</p>}
+              {best > 0 && <p className="dx-note">{num(d.monthly.reduce((a, m) => a + m.value, 0))} referral{d.monthly.reduce((a, m) => a + m.value, 0) === 1 ? "" : "s"} in 6 months · best month: {d.monthly.filter((m) => m.value === best).map((m) => monthLabel(m.month)).join(" and ")} ({best}).</p>}
             </section>
             <section className="dx-card" style={{ "--i": 1 }}>
               <div className="dx-card-h"><h2><BellRing size={18} />EMIs due this week</h2><Link to="/account/fees" className="dx-btn dx-sm">All dues →</Link></div>
@@ -99,17 +100,18 @@ export default function FranchiseeDashboard() {
                   type="button"
                   className="dx-btn dx-pri"
                   style={{ marginTop: "6px", width: "100%" }}
-                  disabled={reminding}
+                  disabled={reminding || reminded}
                   onClick={async () => {
                     try {
                       const r = await remind({ ids: d.dues.map((x) => x.id) }).unwrap();
+                      setReminded(true);
                       toast.show(`Reminders sent for ${r.instalments} EMI${r.instalments === 1 ? "" : "s"}.`);
                     } catch (e) {
                       toast.error(e);
                     }
                   }}
                 >
-                  <BellRing size={15} />{reminding ? "Sending…" : `Send reminders (${d.dues.length})`}
+                  <BellRing size={15} />{reminding ? "Sending…" : reminded ? "Reminders sent" : `Send reminders (${d.dues.length})`}
                 </button>
               )}
             </section>
@@ -157,7 +159,7 @@ export default function FranchiseeDashboard() {
         </section>
         {d && (
           <p className="dx-note" style={{ display: "flex", gap: 6, alignItems: "center", margin: 0 }}>
-            <MapPin size={13} />Need a change to your business name, phone or district? Ask your franchisor{pr.franchisor ? ` (${pr.franchisor})` : ""} or CLC.
+            <MapPin size={13} />Need a change to your business name, phone or district? {pr.franchisor ? `Ask your franchisor (${pr.franchisor}) or CLC.` : "Contact CLC."}
           </p>
         )}
       </div>

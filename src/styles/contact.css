@@ -234,3 +234,10 @@
   .ct-perk-tick { transform: none !important; }
   .ct-success-tick circle, .ct-success-tick path { stroke-dashoffset: 0; }
 }
+
+/* BUG-07: same text size as the other fields, so the phone placeholder fits. */
+.ct .contact-field-grid .country-phone-field input:not([type="hidden"]) { font-size: 13px; padding-left: 10px; padding-right: 6px; }
+.ct .contact-field-grid .country-code-picker { flex-basis: 66px; width: 66px; min-width: 66px; }
+@media (min-width: 901px) and (max-width: 1150px) {
+  .ct .contact-field-grid label:has(.country-phone-field) { grid-column: 1 / -1; }
+}

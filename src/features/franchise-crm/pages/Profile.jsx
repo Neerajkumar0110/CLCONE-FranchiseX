@@ -53,7 +53,15 @@ export default function Profile() {
     setErrors({});
     const body = { fullName: f.fullName, phone: f.phone, pincode: f.pincode, location: f.location, bio: f.bio, businessName: f.businessName, existingWork: f.existingWork, gstin: f.gstin };
     if (f.state !== (user.state || "") || f.district !== (user.district || "")) Object.assign(body, { state: f.state, district: f.district });
-    if (f.account) body.payoutBank = { bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc };
+    if (f.bankName || f.holder || f.account || f.ifsc) {
+      const missing = Object.entries({ bankName: "bank name", holder: "account holder", account: "account number", ifsc: "IFSC" }).filter(([k]) => !String(f[k]).trim());
+      if (missing.length) {
+        setErrors(Object.fromEntries(missing.map(([k, label]) => [`payoutBank.${k}`, `Enter the ${label}.`])));
+        setBusy(false);
+        return;
+      }
+      body.payoutBank = { bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc };
+    }
     try {
       await updateProfile(body);
       setF((v) => ({ ...v, account: "", bankName: "", holder: "", ifsc: "" }));
@@ -151,8 +159,8 @@ export default function Profile() {
           <section className="cr-cd">
             <div className="cr-ch"><h2>Payout bank</h2><span>{user.payoutBank ? `${user.payoutBank.bankName} ${user.payoutBank.account}` : "Not added yet"}</span></div>
             <div className="cr-f3">
-              <div><label className="cr-lbl" htmlFor="pbn">Bank name</label><input id="pbn" className="cr-inp" value={f.bankName || ""} onChange={set("bankName")} /></div>
-              <div><label className="cr-lbl" htmlFor="pah">Account holder</label><input id="pah" className="cr-inp" value={f.holder || ""} onChange={set("holder")} /></div>
+              <div><label className="cr-lbl" htmlFor="pbn">Bank name</label><input id="pbn" className="cr-inp" value={f.bankName || ""} onChange={set("bankName")} />{err(errors["payoutBank.bankName"])}</div>
+              <div><label className="cr-lbl" htmlFor="pah">Account holder</label><input id="pah" className="cr-inp" value={f.holder || ""} onChange={set("holder")} />{err(errors["payoutBank.holder"])}</div>
               <div><label className="cr-lbl" htmlFor="pac">Account number</label><input id="pac" className="cr-inp" inputMode="numeric" autoComplete="off" value={f.account || ""} onChange={set("account")} />{err(errors["payoutBank.account"])}</div>
               <div><label className="cr-lbl" htmlFor="pif">IFSC</label><input id="pif" className="cr-inp" value={f.ifsc || ""} onChange={set("ifsc")} />{err(errors["payoutBank.ifsc"])}</div>
             </div>

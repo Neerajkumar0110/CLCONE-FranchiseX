@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { filterFranchises } from "../hooks/useFranchiseFilter";
-import Franchises from "../components/sections/Franchises";
-import ApplicantTypeSelect from "../components/forms/ApplicantTypeSelect";
-import IndividualFranchiseForm from "../components/forms/IndividualFranchiseForm";
-import ListYourBrand from "./ListYourBrand";
+import { VerticalCard } from "./Home";
+import { useReveal } from "../components/motion/motion";
+import "../styles/about.css";
+import "../styles/services.css";
+import "../styles/home.css";
 import franchiseBanner from "../assets/franchise-banner-illustration.svg";
 
 /**
@@ -14,6 +16,8 @@ export default function FranchisePage({ results }) {
   const [params] = useSearchParams();
   const urlSearch = params.get("search");
   const list = urlSearch ? filterFranchises(urlSearch) : results;
+  const cardsRef = useRef(null);
+  useReveal(cardsRef);
 
   return (
     <div className="inner-page">
@@ -22,7 +26,7 @@ export default function FranchisePage({ results }) {
           <span>BUILD WITH US</span>
           <h1>Premium Franchise Opportunities</h1>
           <p>
-            Verified, established brands with proven business models.
+            Career Lab Consulting's own services, platforms and opportunities.
           </p>
         </div>
         <div className="inner-page-intro-art">
@@ -33,26 +37,26 @@ export default function FranchisePage({ results }) {
         </div>
       </div>
 
-      <section className="franchise-apply" aria-label="Franchise application">
-        <div className="formwrap franchise-apply-wrap">
-          <ApplicantTypeSelect
-            value={applicantType}
-            onSelect={setApplicantType}
-          />
-        </div>
-
-        {applicantType === "entity" ? (
-          <div className="franchise-apply-entity" key="entity">
-            <ListYourBrand embedded />
+      {/* Same cards as "Premium Franchise Opportunities" on the home page */}
+      <div className="ab hm" ref={cardsRef}>
+        <section className="ab-sec" id="franchise">
+          <div className="ab-wrap">
+            <div className="ab-head" data-reveal="up">
+              <div className="ab-eyebrow">PREMIUM PARTNERS</div>
+              <h2 className="ab-h2">Premium Franchise Opportunities</h2>
+              <p className="ab-p hm-sub">Career Lab Consulting's own services, platforms and opportunities.</p>
+            </div>
+            <div className="hm-verts">
+              {list.map((v, i) => (
+                <VerticalCard key={v.id} v={v} i={i} />
+              ))}
+            </div>
+            {list.length === 0 && (
+              <p className="hm-none">No business verticals match your search. Try another keyword.</p>
+            )}
           </div>
-        ) : (
-          <div className="formwrap franchise-apply-wrap" key="single">
-            <IndividualFranchiseForm />
-          </div>
-        )}
-      </section>
-
-      <Franchises results={list} />
+        </section>
+      </div>
     </div>
   );
 }

@@ -20,9 +20,25 @@ export function inrShort(n) {
 }
 export const num = (n) => (Number(n) || 0).toLocaleString("en-IN");
 export const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-export const day = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—");
-export const dayY = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
-export const dateTime = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—");
+/** en-IN writes "Sept"; every other month has 3 letters, so use "Sep". */
+export const monthLabel = (s) => String(s ?? "").replace(/\bSept\b/g, "Sep");
+export const day = (d) => (d ? monthLabel(new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" })) : "—");
+export const dayY = (d) => (d ? monthLabel(new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })) : "—");
+export const dateTime = (d) => (d ? monthLabel(new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : "—");
+/** Today as YYYY-MM-DD in the user's own time zone (toISOString gives the UTC date). */
+export const todayISO = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** "18 × ₹6,556", or "17 × ₹6,556 + ₹6,548" when rounding changes the last instalment. */
+export const emiSplit = (total, emi, tenure) => {
+  const n = Number(tenure) || 0;
+  const each = Math.round(Number(emi) || 0);
+  const last = Math.round(Number(total) || 0) - each * (n - 1);
+  if (n < 2 || last === each || last <= 0 || Math.abs(last - each) > n) return `${n} × ${inr(each)}`;
+  return `${n - 1} × ${inr(each)} + ${inr(last)}`;
+};
 export const initials = (name = "") =>
   name
     .split(/[\s@.]+/)
@@ -178,13 +194,13 @@ export function Bars({ data, height, format = num, label = "value" }) {
         {data.map((d, i) => (
           <div className="cr-bar" key={d.key || d.month}>
             <span>{format(d.value)}</span>
-            <i style={{ height: `${Math.max(2, (d.value / max) * 100)}%`, ...(i === data.length - 1 ? { background: "#0b5f58" } : {}) }} title={`${d.month}: ${format(d.value)} ${label}`} />
+            <i style={{ height: `${Math.max(2, (d.value / max) * 100)}%`, ...(i === data.length - 1 ? { background: "#0b5f58" } : {}) }} title={`${monthLabel(d.month)}: ${format(d.value)} ${label}`} />
           </div>
         ))}
       </div>
       <div className="cr-xl">
         {data.map((d) => (
-          <span key={d.key || d.month}>{d.month}</span>
+          <span key={d.key || d.month}>{monthLabel(d.month)}</span>
         ))}
       </div>
     </>

@@ -22,7 +22,7 @@ import {
   useUpdateCandidateMutation,
   useUploadDocMutation,
 } from "../../../store/api/crmApi";
-import { DocBadge, ErrorBox, Loading, Page, dateTime, inr, useToast } from "../kit";
+import { DocBadge, ErrorBox, Loading, Page, dateTime, emiSplit, inr, todayISO, useToast } from "../kit";
 
 const DOCS = [
   ["aadhaarFront", "Aadhaar front"],
@@ -101,6 +101,31 @@ export default function ReferralForm() {
   const [uploading, setUploading] = useState({});
   const [ifscInfo, setIfscInfo] = useState("");
   const fileRefs = useRef({});
+  const dirty = useRef(false); // unsaved typing
+
+  // warn before unsaved data is lost: closing/reloading the tab, or following a link
+  useEffect(() => {
+    const unload = (e) => {
+      if (!dirty.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const click = (e) => {
+      const link = e.target.closest?.("a[href]");
+      if (!dirty.current || !link || link.target === "_blank" || link.getAttribute("href").startsWith("#")) return;
+      if (window.confirm("Leave this page? Your unsaved changes will be lost.")) dirty.current = false;
+      else {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", unload);
+    document.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      document.removeEventListener("click", click, true);
+    };
+  }, []);
 
   // defaults from the options, then from a resumed draft
   useEffect(() => {
@@ -139,6 +164,7 @@ export default function ReferralForm() {
   const noCost = emiOptions.filter((o) => o.noCost).at(-1);
 
   const set = (k) => (e) => {
+    dirty.current = true;
     const v = e?.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e;
     setF((x) => {
       const next = { ...x, [k]: v };
@@ -199,6 +225,7 @@ export default function ReferralForm() {
     setErrors({});
     try {
       const r = id ? await update({ id, ...body() }).unwrap() : await create({ ...body(), draft: true }).unwrap();
+      dirty.current = false;
       setId(r.id);
       setSavedAt(r.updatedAt || new Date().toISOString());
       if (!draftId || draftId !== r.id) setParams({ draft: r.id }, { replace: true });
@@ -246,6 +273,7 @@ export default function ReferralForm() {
     setErrors({});
     try {
       const r = id ? await submit({ id, ...body() }).unwrap() : await create(body()).unwrap();
+      dirty.current = false;
       toast.show(`Referral submitted: ${r.code}`);
       navigate(`/account/candidate/${r.id}`, { replace: true, state: { submitted: r.code } });
     } catch (e) {
@@ -289,7 +317,7 @@ export default function ReferralForm() {
           {drafts?.length > 0 && (
             <>
               <label htmlFor="drs" className="cr-sr">Open a draft</label>
-              <select id="drs" className="cr-sel" value={id} onChange={(e) => { const v = e.target.value; if (v) navigate(`/account/referral-form?draft=${v}`); else { setId(""); setF(EMPTY); setDocs({}); setSavedAt(null); setParams({}, { replace: true }); } }}>
+              <select id="drs" className="cr-sel" value={id} onChange={(e) => { const v = e.target.value; if (dirty.current && !window.confirm("Discard your unsaved changes?")) return; dirty.current = false; if (v) navigate(`/account/referral-form?draft=${v}`); else { setId(""); setF(EMPTY); setDocs({}); setSavedAt(null); setParams({}, { replace: true }); } }}>
                 <option value="">New referral</option>
                 {drafts.map((d) => <option key={d.id} value={d.id}>Draft · {d.name} · {dateTime(d.updatedAt)}</option>)}
               </select>
@@ -309,7 +337,7 @@ export default function ReferralForm() {
         {ref.pickDistrict ? (
           <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
             <label htmlFor="rd" style={{ color: "#5b6b79" }}>District</label>
-            <select id="rd" className="cr-sel" style={{ minHeight: "32px" }} value={`${f.state}|${f.district}`} onChange={(e) => { const [s, d] = e.target.value.split("|"); setF((x) => ({ ...x, state: s, district: d })); }}>
+            <select id="rd" className="cr-sel" style={{ minHeight: "32px" }} value={`${f.state}|${f.district}`} onChange={(e) => { const [s, d] = e.target.value.split("|"); dirty.current = true; setF((x) => ({ ...x, state: s, district: d })); }}>
               {!ref.districts.length && <option value="|">{ref.type === "franchisor" ? "No district assigned" : "Choose state & district below"}</option>}
               {ref.districts.map((d) => <option key={`${d.state}|${d.district}`} value={`${d.state}|${d.district}`}>{d.district}, {d.state}</option>)}
             </select>
@@ -331,7 +359,7 @@ export default function ReferralForm() {
             <FieldError e={errors.name} />
             <div className="cr-hint">Capital letters, exactly as printed on PAN.</div>
           </div>
-          <div><label className="cr-lbl" htmlFor="dob">Date of birth *</label><input id="dob" type="date" className="cr-inp" value={f.dob} max={new Date().toISOString().slice(0, 10)} onChange={set("dob")} /><FieldError e={errors.dob} /></div>
+          <div><label className="cr-lbl" htmlFor="dob">Date of birth *</label><input id="dob" type="date" className="cr-inp" value={f.dob} max={todayISO()} onChange={set("dob")} /><FieldError e={errors.dob} /></div>
           <div><label className="cr-lbl" htmlFor="email">Email ID *</label><input id="email" type="email" className="cr-inp" value={f.email} onChange={set("email")} autoComplete="off" /><FieldError e={errors.email} /></div>
           <div><label className="cr-lbl" htmlFor="phone">Phone number *</label><input id="phone" className="cr-inp" inputMode="tel" placeholder="10-digit mobile" value={f.phone} onChange={set("phone")} /><FieldError e={errors.phone} /></div>
           <div>
@@ -419,7 +447,7 @@ export default function ReferralForm() {
       </section>
 
       <section id="p5" className="cr-cd">
-        <div className="cr-ch"><h2>5 · Fees &amp; payment details</h2><span>{f.program} · {f.durationMonths} months</span></div>
+        <div className="cr-ch"><h2>5 · Fees &amp; payment details</h2><span>{f.program}</span></div>
         <div className="cr-f3">
           <div><label className="cr-lbl" htmlFor="cf">Candidate fees</label><input id="cf" className={`cr-inp cr-num${opts.fees.editable ? "" : " cr-ro"}`} readOnly={!opts.fees.editable} inputMode="numeric" value={opts.fees.editable ? f.candidateFee : inr(f.candidateFee)} onChange={set("candidateFee")} /></div>
           <div><label className="cr-lbl" htmlFor="oc">Other charges (kit, exam)</label><input id="oc" className={`cr-inp cr-num${opts.fees.editable ? "" : " cr-ro"}`} readOnly={!opts.fees.editable} inputMode="numeric" value={opts.fees.editable ? f.otherCharges : inr(f.otherCharges)} onChange={set("otherCharges")} /></div>
@@ -448,21 +476,19 @@ export default function ReferralForm() {
               <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#cbd5e1" }}>Total fees</span><b>{inr(plan.total)}</b></span>
               <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#cbd5e1" }}>{plan.interest ? `Interest (${plan.rate}% p.a., reducing)` : "Interest · No Cost EMI"}</span><b style={{ color: plan.interest ? "#fdba74" : "#5eead4" }}>{plan.interest ? `+ ${inr(plan.interest)}` : "₹0"}</b></span>
               <span style={{ display: "flex", justifyContent: "space-between", fontSize: "15px", paddingTop: "10px", borderTop: "1px solid rgba(255,255,255,.18)" }}><span>Final payable</span><b>{inr(plan.finalPayable)}</b></span>
-              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span style={{ color: "#cbd5e1", fontSize: "13.5px" }}>Monthly EMI × {plan.tenure}</span><b style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: "26px", color: "#5eead4" }}>{inr(plan.emi)}</b></span>
+              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span style={{ color: "#cbd5e1", fontSize: "13.5px" }}>Monthly EMI · {emiSplit(plan.finalPayable, plan.emi, plan.tenure)}</span><b style={{ fontFamily: "'Space Grotesk', Inter, sans-serif", fontSize: "26px", color: "#5eead4" }}>{inr(plan.emi)}</b></span>
               <span style={{ fontSize: "11.5px", color: "#94a3b8" }}>Up to {opts.emi.noCostMaxMonths} months is No Cost EMI. The rate is set by CLC finance.</span>
             </div>
-            {noCost && (
+            {noCost && plan.tenure !== noCost.tenure && (
               <div style={{ padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "10px" }}>
                 <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: ".12em", color: "#0b5f58" }}>COMPARE · {noCost.tenure}-MONTH NO COST EMI</span>
                 <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#5b6b79" }}>Interest</span><b style={{ color: "#0b7a55" }}>₹0</b></span>
                 <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#5b6b79" }}>Final payable</span><b>{inr(noCost.finalPayable)}</b></span>
-                <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#5b6b79" }}>Monthly EMI × {noCost.tenure}</span><b>{inr(noCost.emi)}</b></span>
+                <span style={{ display: "flex", justifyContent: "space-between", fontSize: "13.5px" }}><span style={{ color: "#5b6b79" }}>Monthly EMI · {emiSplit(noCost.finalPayable, noCost.emi, noCost.tenure)}</span><b>{inr(noCost.emi)}</b></span>
                 <span style={{ padding: "10px", borderRadius: "8px", background: "#fef0e6", color: "#93370d", fontSize: "12.5px" }}>
                   {plan.tenure > noCost.tenure
                     ? `${plan.tenure} months costs ${inr(plan.interest)} more but lowers each EMI by ${inr(noCost.emi - plan.emi)}.`
-                    : plan.tenure === noCost.tenure
-                      ? `${noCost.tenure} months is the longest No Cost EMI: no interest at all.`
-                      : `${noCost.tenure} months lowers each EMI by ${inr(plan.emi - noCost.emi)} and still costs nothing extra.`}
+                    : `${noCost.tenure} months lowers each EMI by ${inr(plan.emi - noCost.emi)} and still costs nothing extra.`}
                 </span>
               </div>
             )}
@@ -487,6 +513,7 @@ export default function ReferralForm() {
                 if (!window.confirm("Delete this draft?")) return;
                 try {
                   await removeDraft(id).unwrap();
+                  dirty.current = false;
                   setId("");
                   setF(EMPTY);
                   setDocs({});

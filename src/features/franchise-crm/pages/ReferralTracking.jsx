@@ -81,6 +81,9 @@ export default function ReferralTracking() {
   const [params, setParams] = useSearchParams();
   const f = useMemo(() => Object.fromEntries(FIELDS.map((k) => [k, params.get(k) || ""])), [params]);
   if (admissions && !f.stage) f.stage = "Admitted";
+  // only blame the filters when the user has actually set one
+  const filtered = FIELDS.some((k) => k !== "sort" && params.get(k));
+  const emptyText = filtered ? "No records match these filters." : admissions ? "No records yet. Admitted candidates appear here." : "No records yet. Refer your first candidate.";
   const page = Number(params.get("page")) || 1;
   const setF = (patch) => {
     const next = new URLSearchParams(params);
@@ -183,7 +186,7 @@ export default function ReferralTracking() {
                     </tr>
                   );
                 })}
-                {data && !data.items.length && <Empty cols={7}>No records match these filters.</Empty>}
+                {data && !data.items.length && <Empty cols={7}>{emptyText}</Empty>}
                 {!data && !error && <Empty cols={7}>Loading…</Empty>}
               </tbody>
             </table>
@@ -214,7 +217,7 @@ export default function ReferralTracking() {
                     </tr>
                   );
                 })}
-                {data && !data.items.length && <Empty cols={14}>No records match these filters.</Empty>}
+                {data && !data.items.length && <Empty cols={14}>{emptyText}</Empty>}
                 {!data && !error && <Empty cols={14}>Loading…</Empty>}
               </tbody>
             </table>

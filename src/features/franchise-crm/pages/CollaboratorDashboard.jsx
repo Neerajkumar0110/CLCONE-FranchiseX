@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useGetDashboardQuery, useGetStateDistrictsQuery, useGetStatesQuery } from "../../../store/api/crmApi";
 import { useAuth } from "../../../store/hooks";
-import { Badge, Empty, ErrorBox, Kpi, Loading, Page, day, dayY, inr, num, signed, useToast } from "../kit";
+import { Badge, Empty, ErrorBox, Kpi, Loading, Page, day, dayY, inr, monthLabel, num, signed, useToast } from "../kit";
 import { errorText, useGetMyReferralLinkQuery } from "../../../store/api/franchisexApi";
 
 const TYPES = [
@@ -41,7 +41,7 @@ export function ReferralLinkCard() {
               Copy
             </button>
           </div>
-          <p className="cr-hint">{num(link.clicks)} visits through this link.</p>
+          <p className="cr-hint">{num(link.clicks)} visit{Number(link.clicks) === 1 ? "" : "s"} through this link.</p>
         </>
       ) : (
         <Loading rows={1} />
@@ -58,9 +58,10 @@ export function PayoutsCard({ d }) {
       {d.payouts.map((p) => {
         const [y, m] = p.month.split("-");
         const label = new Date(Number(y), Number(m) - 1, 1).toLocaleString("en-IN", { month: "short", year: "numeric" });
+        const shortLabel = monthLabel(label);
         return (
           <div className="cr-kv2" key={p.month}>
-            <span>{label} · {p.count} admission{p.count === 1 ? "" : "s"}</span>
+            <span>{shortLabel} · {p.count} admission{p.count === 1 ? "" : "s"}</span>
             <b style={{ color: p.due ? "#b54708" : "#0b7a55" }}>{p.due ? `${inr(p.due)} due ${day(p.dueOn)}` : `${inr(p.paid)} paid`}</b>
           </div>
         );
@@ -89,7 +90,16 @@ function ProfileCard({ d }) {
     setErrors({});
     const body = { collabType: f.collabType, businessName: f.businessName, existingWork: f.existingWork, gstin: f.gstin };
     if (f.state !== p.state || f.district !== p.district) Object.assign(body, { state: f.state, district: f.district });
-    if (f.account) body.payoutBank = { bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc };
+    // any bank field filled: send all four so the server can show what is missing
+    if (f.bankName || f.holder || f.account || f.ifsc) {
+      const missing = Object.entries({ bankName: "bank name", holder: "account holder", account: "account number", ifsc: "IFSC" }).filter(([k]) => !String(f[k]).trim());
+      if (missing.length) {
+        setErrors(Object.fromEntries(missing.map(([k, label]) => [`payoutBank.${k}`, `Enter the ${label}.`])));
+        setBusy(false);
+        return;
+      }
+      body.payoutBank = { bankName: f.bankName, holder: f.holder, account: f.account, ifsc: f.ifsc };
+    }
     try {
       await updateProfile(body);
       setEdit(false);
@@ -151,8 +161,8 @@ function ProfileCard({ d }) {
       </div>
       {edit && (
         <div className="cr-f3" style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid #eef2f6" }}>
-          <div><label className="cr-lbl" htmlFor="pbn">New payout bank name</label><input id="pbn" className="cr-inp" value={f.bankName} onChange={set("bankName")} /></div>
-          <div><label className="cr-lbl" htmlFor="pah">Account holder</label><input id="pah" className="cr-inp" value={f.holder} onChange={set("holder")} /></div>
+          <div><label className="cr-lbl" htmlFor="pbn">New payout bank name</label><input id="pbn" className="cr-inp" value={f.bankName} onChange={set("bankName")} />{errors["payoutBank.bankName"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.bankName"]}</div>}</div>
+          <div><label className="cr-lbl" htmlFor="pah">Account holder</label><input id="pah" className="cr-inp" value={f.holder} onChange={set("holder")} />{errors["payoutBank.holder"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.holder"]}</div>}</div>
           <div><label className="cr-lbl" htmlFor="pac">Account number</label><input id="pac" className="cr-inp" inputMode="numeric" autoComplete="off" value={f.account} onChange={set("account")} />{errors["payoutBank.account"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.account"]}</div>}</div>
           <div><label className="cr-lbl" htmlFor="pif">IFSC</label><input id="pif" className="cr-inp" value={f.ifsc} onChange={set("ifsc")} />{errors["payoutBank.ifsc"] && <div className="cr-hint" style={{ color: "#b42318" }}>{errors["payoutBank.ifsc"]}</div>}</div>
         </div>
